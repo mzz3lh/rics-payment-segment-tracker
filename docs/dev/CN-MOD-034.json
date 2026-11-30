@@ -1,0 +1,139 @@
+{
+  "meta": {
+    "artefact_type": "change_note",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "CN-MOD-034",
+    "version": 1,
+    "produced_by": "developer",
+    "produced_at": "2026-11-30T13:53:46Z",
+    "status": "for_review",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/DES-001.json",
+      "docs/design/MP-001.json",
+      "docs/test/TCS-MOD-034.json",
+      "tests/tsqlt/test_MOD034.sql"
+    ]
+  },
+  "module_id": "MOD-034",
+  "branch": "agent/developer/MOD-034-paid-amount-on-the-events",
+  "commit": "cb1ebcf8a3eb7db06d6a0f359379f001ad4d3e20",
+  "requirement_ids": [
+    "REQ-028",
+    "REQ-008"
+  ],
+  "objects_changed": [
+    {
+      "path": "src/sql/Layercake/Views/Layercake.vw_silv_contact_year_paid_amount.sql",
+      "object": "Layercake.vw_silv_contact_year_paid_amount",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-028"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Tables/Layercake.silv_event_amount.sql",
+      "object": "Layercake.silv_event_amount",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-008",
+        "REQ-028"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_load_silv_event_amount.sql",
+      "object": "Layercake.usp_load_silv_event_amount",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-008",
+        "REQ-028"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Tables/Layercake.silv_membership_events.sql",
+      "object": "Layercake.silv_membership_events",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-008",
+        "REQ-028"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Tables/Layercake.fact_membership_events.sql",
+      "object": "Layercake.fact_membership_events",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-008",
+        "REQ-028"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_load_silv_membership_events_segments.sql",
+      "object": "Layercake.usp_load_silv_membership_events_segments",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-008",
+        "REQ-028"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_load_fact_membership_events_segments.sql",
+      "object": "Layercake.usp_load_fact_membership_events_segments",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-008",
+        "REQ-028"
+      ]
+    }
+  ],
+  "unit_tests": [
+    "[test_MOD034_dev].[test a negative paid sum is rounded half away from zero to 4 dp]",
+    "[test_MOD034_dev].[test a pre-2022 carrier takes a payment row of its year and stays Before invoice data]",
+    "[test_MOD034_dev].[test the event amount load logs inserts then a paid-only update and a delete]",
+    "[test_MOD034_dev].[test the gold check fails on a paid sum mismatch logs Failed and leaves the fact unchanged]",
+    "[test_MOD034_dev].[test the gold check fails when only the count of non-null paid amounts differs]",
+    "[test_MOD034_dev].[test the silver segments load gives a Change event no paid amount]",
+    "[test_MOD034_dev].[test the silver segments load updates on a paid-only change and a rerun updates nothing]"
+  ],
+  "migrations": [
+    {
+      "id": "MIG-0036",
+      "up_script": "src/sql/deploy/MIG-0036_MOD-034_paid-amount-on-the-events.up.sql",
+      "down_script": "src/sql/deploy/MIG-0036_MOD-034_paid-amount-on-the-events.down.sql",
+      "rollback_test": {
+        "commit": "cb1ebcf8a3eb7db06d6a0f359379f001ad4d3e20",
+        "run_at": "2026-11-30T13:53:38.636677+00:00",
+        "result": "pass",
+        "steps": [
+          {
+            "step": "up applies and records 'up'",
+            "ok": true
+          },
+          {
+            "step": "second up changes nothing",
+            "ok": true
+          },
+          {
+            "step": "down restores the pre-migration schema",
+            "ok": true
+          },
+          {
+            "step": "down records 'down'",
+            "ok": true
+          },
+          {
+            "step": "second down changes nothing",
+            "ok": true
+          },
+          {
+            "step": "re-apply after rollback matches first apply",
+            "ok": true
+          }
+        ],
+        "database": "RPST_Dev"
+      }
+    }
+  ],
+  "notes": "MOD-034 (REQ-028, ADR-017), migration MIG-0036. New view Layercake.vw_silv_contact_year_paid_amount: one row per contact and Campaign Year, summing subs_paid_gbp over live brnz_subs_payment rows that have a Campaign Year. The sum keeps full precision, has no floor and no date filter, and a contact-year whose rows are all NULL gives 0 (ISNULL(SUM, 0)). Change scripts add paid_amount_gbp decimal(19,4) NULL to silv_event_amount, silv_membership_events and fact_membership_events; each down script drops the column. usp_load_silv_event_amount puts the view's amount, cast to decimal(19,4), on the amount_rank = 1 event (RULE-098 order), never chosen through amount_status, and null on every other event. A difference in paid_amount_gbp alone updates the row. An amount too large for decimal(19,4) fails the load with error 8115 before its transaction starts. usp_load_silv_membership_events_segments copies paid_amount_gbp for Join, Renewal and Readmission. usp_load_fact_membership_events_segments copies it to gold, and its silver-to-gold check gains two measures: the paid_amount_gbp sum and the count of events with a non-null paid_amount_gbp. Choices the Tester's suite does not pin, covered by test_MOD034_dev: (1) There is no year filter on the paid amount, following the mapping 'null where no live row matches'. A pre-2022 amount event with a payment row for its year would carry it and stay 'Before invoice data'; the source has no such rows today. (2) The cast to 4 dp rounds half away from zero, so -9.99995 becomes -10.0000. (3) Row counts logged by the event amount and silver segment loads. (4) The gold check fails (50001, logs Failed, fact unchanged) on a paid sum mismatch alone and on a non-null count mismatch alone. No grant script: the view is internal, and the existing grants on fact_membership_events cover the new column (DES-001 security). Out of scope here: the anomaly loads, usp_run_payment_segments, the last-full-year report and the daily count (MOD-035).\n\nTest-first: the first run had 2 of 22 of the Tester's tests passing; the final run passed 22 of 22 and 7 unit test(s), in 3 run(s)."
+}
