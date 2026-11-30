@@ -1,0 +1,171 @@
+{
+  "meta": {
+    "artefact_type": "test_results",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-11-30T15:11:37Z",
+    "status": "for_review",
+    "artefact_id": "TR-MOD-035-1",
+    "source_artefacts": [
+      "CN-MOD-035",
+      "TCS-MOD-035",
+      "tests/tsqlt/test_MOD035.sql"
+    ]
+  },
+  "module_id": "MOD-035",
+  "loop_number": 1,
+  "run": {
+    "environment": "test",
+    "commit": "9dcd8d3ea80263245844d63c5a07925f23eb0e23",
+    "started_at": "2026-11-30T14:59:40Z",
+    "finished_at": "2026-11-30T15:11:00Z"
+  },
+  "results": [
+    {
+      "test_condition_id": "TC-035-001",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-002",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-003",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-004",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-005",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-006",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-007",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-008",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-009",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-010",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-011",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-035-012",
+      "outcome": "pass"
+    }
+  ],
+  "requirement_status": [
+    {
+      "requirement_id": "REQ-014",
+      "status": "met"
+    },
+    {
+      "requirement_id": "REQ-015",
+      "status": "met"
+    },
+    {
+      "requirement_id": "REQ-028",
+      "status": "met"
+    }
+  ],
+  "regression": {
+    "ran": 924,
+    "failed": [
+      {
+        "test": "[test_MOD015].[test TC-015-016 the four reports return only their aggregate columns and no contact number]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|campaign_year|measure                        |category     |value   |  +---+-------------+-------------------------------+-------------+--------+  |=  |2025         |corporate_paid_members         |!NULL!       |1.0"
+      },
+      {
+        "test": "[test_MOD015].[test TC-015-017 running the reports twice returns the same results and changes no table]",
+        "outcome": "fail",
+        "message": "Expected: <8> but was: <10>"
+      },
+      {
+        "test": "[test_MOD015_dev].[test last full year totals lists reserved Not applicable and no attributes row as their own categories]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|campaign_year|measure                        |category      |value  |  +---+-------------+-------------------------------+--------------+-------+  |=  |2025         |corporate_paid_members         |!NULL!        |1."
+      },
+      {
+        "test": "[test_MOD015_dev].[test last full year totals with no paid members and no events returns the four single measures]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|campaign_year|measure                       |category|value |  +---+-------------+------------------------------+--------+------+  |=  |2025         |corporate_paid_members        |!NULL!  |0.0000|  |=  |2025       "
+      },
+      {
+        "test": "[test_MOD016].[test TC-016-005 one run logs every load as a Success step under the run id]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|layer |step_name                      |status |  +---+------+-------------------------------+-------+  |=  |gold  |dim_concession_type            |Success|  |=  |gold  |dim_currency                   |Success|  |=  "
+      },
+      {
+        "test": "[test_MOD016].[test TC-016-006 a second full run on unchanged data logs 0 0 0 for every load and changes nothing]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|layer |step_name                      |status |rows_inserted|rows_updated|rows_deleted|  +---+------+-------------------------------+-------+-------------+------------+------------+  |=  |gold  |dim_concession_type "
+      },
+      {
+        "test": "[test_MOD016_dev].[test a failing attributes load keeps the earlier loads committed and a rerun recovers]",
+        "outcome": "fail",
+        "message": "Expected: <11> but was: <12>"
+      },
+      {
+        "test": "[test_MOD016_dev].[test a run without a run id logs all 18 steps under one generated run id and its own row has no counts]",
+        "outcome": "fail",
+        "message": "Expected: <18> but was: <19>"
+      },
+      {
+        "test": "[test_MOD023].[test TC-023-010 a second daily run on unchanged data changes no segment row]",
+        "outcome": "fail",
+        "message": "second run segment load rows  Unexpected/missing resultset rows!  |_m_|layer |step_name                      |status |rows_inserted|rows_updated|rows_deleted|  +---+------+-------------------------------+-------+-------------+------------+------------+  |="
+      },
+      {
+        "test": "[test_MOD023].[test TC-023-001 one daily run logs every segment load as Success under the daily run id]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|layer |step_name                      |status |row_count|  +---+------+-------------------------------+-------+---------+  |=  |bronze|phase1_bronze_stub             |Success|1        |  |=  |gold  |daily_fact_stub "
+      },
+      {
+        "test": "[test_MOD023].[test TC-023-009 a segment-only rerun after the daily run logs Success and 0 0 0 for every load]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|layer |step_name                      |status |rows_inserted|rows_updated|rows_deleted|  +---+------+-------------------------------+-------+-------------+------------+------------+  |=  |gold  |dim_concession_type "
+      },
+      {
+        "test": "[test_MOD024].[test TC-024-024 after a missing key stops the run one more segment run recovers with no cleanup]",
+        "outcome": "fail",
+        "message": "Expected: <18> but was: <19>"
+      },
+      {
+        "test": "[test_MOD024].[test TC-024-022 one segment run over earlier bronze rows ends Success on every step and lands the 8 rows]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|layer |step_name                      |status |  +---+------+-------------------------------+-------+  |=  |gold  |dim_concession_type            |Success|  |=  |gold  |dim_currency                   |Success|  |=  "
+      },
+      {
+        "test": "[test_MOD025].[test TC-025-015 one segment run over earlier bronze rows ends Success on every step and lands the 8 rows]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|status |step_rows|  +---+-------+---------+  |<  |Success|18       |  |>  |Success|19       |"
+      },
+      {
+        "test": "[test_MOD025].[test TC-025-016 one daily run over earlier bronze rows ends Success and lands the 8 rows]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|status |step_rows|  +---+-------+---------+  |<  |Success|22       |  |>  |Success|23       |"
+      }
+    ]
+  },
+  "verdict": "fail",
+  "defect_report_ref": "DR-MOD-035-1"
+}
