@@ -4,9 +4,9 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "MP-001",
-    "version": 10,
+    "version": 11,
     "produced_by": "technical_architect",
-    "produced_at": "2026-11-26T17:09:49Z",
+    "produced_at": "2026-11-30T12:55:40Z",
     "status": "approved",
     "source_artefacts": [
       "docs/design/DES-001.json",
@@ -18,13 +18,14 @@
       "docs/amendments/AMD-006.json",
       "docs/amendments/AMD-007.json",
       "docs/amendments/AMD-008.json",
-      "docs/amendments/AMD-009.json"
+      "docs/amendments/AMD-009.json",
+      "docs/amendments/AMD-010.json"
     ],
     "approval": {
-      "approved_by": "Mike",
-      "approved_at": "2026-11-26T17:17:22Z",
+      "approved_by": "Mike (auto-approved)",
+      "approved_at": "2026-11-30T12:55:56Z",
       "gate": "architecture_validation",
-      "comments": "DES-001 adjustment history local_group_id: drop 'and on the restatement run's rows'. RULE-179 writes no adjustment rows for the restatement; -2 is only on rows written before deployment."
+      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
     }
   },
   "design_ref": "docs/design/DES-001.json",
@@ -1292,6 +1293,132 @@
         "Layercake.usp_load_silv_annual_rate_base",
         "Layercake.fact_annual_rate_base",
         "Layercake.usp_load_fact_annual_rate_base"
+      ],
+      "status": "planned",
+      "build_tool": "migrations"
+    },
+    {
+      "id": "MOD-033",
+      "title": "Subs payments bronze",
+      "sequence": 33,
+      "scope": "One migration after MOD-032's that creates no schema. Builds Layercake.brnz_subs_payment and Layercake.usp_load_brnz_subs_payment (REQ-028, RULE-183): Subs.vwSubsPayments landed 1:1 on rec_id with the eight named columns and the four standard bronze audit columns, following the bronze pattern (insert, update, soft delete, restore, RULE-005 row-count check, logging). Rows with a NULL Campaign Year are landed; a repeated Rec ID fails the load and changes nothing (Q-075 working default). The load is not yet added to usp_run_payment_segments (MOD-035), and nothing in silver or gold reads the table in this module. Tests cover AC-028-01 on synthetic data, plus soft delete and restore and a repeated Rec ID failing. The down script drops the procedure and renames the table to brnz_subs_payment_rolledback_MIGnnnn when it holds rows, dropping it otherwise.",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "depends_on": [],
+      "acceptance_criteria": [
+        "AC-028-01"
+      ],
+      "objects": [
+        "Layercake.brnz_subs_payment",
+        "Layercake.usp_load_brnz_subs_payment"
+      ],
+      "status": "planned",
+      "build_tool": "migrations"
+    },
+    {
+      "id": "MOD-034",
+      "title": "Paid amount on the events",
+      "sequence": 34,
+      "scope": "One migration after MOD-033's (REQ-028, ADR-017). Builds Layercake.vw_silv_contact_year_paid_amount (RULE-184, RULE-189). Through change scripts adds paid_amount_gbp decimal(19,4) null to the MOD-010 silv_event_amount and to silv_membership_events and fact_membership_events, changing no existing column, row, event_nk or event_id. Changes the MOD-010 usp_load_silv_event_amount to put the view's amount on the RULE-098 amount event, chosen independently of amount_status, and null elsewhere (RULE-185 to RULE-187); and the MOD-012 usp_load_silv_membership_events_segments and usp_load_fact_membership_events_segments to copy it and to extend the gold check (RULE-190). The invoiced amounts, amount_status, the invoice match, the anomaly loads, usp_run_payment_segments, the report and the daily count are unchanged. Tests cover AC-028-02 to AC-028-14 by running the loads directly on synthetic data, with a before-and-after snapshot for AC-028-11; AC-008-01 to AC-008-27 must still pass. The Tester amends merged conditions that list the columns of these three tables (for example TC-007-051 and TC-007-052) only to add paid_amount_gbp, keeping their requirement IDs. The down script drops the three columns and the view and restores the MOD-010 and MOD-012 procedures.",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-008"
+      ],
+      "depends_on": [
+        "MOD-002",
+        "MOD-003",
+        "MOD-004",
+        "MOD-005",
+        "MOD-006",
+        "MOD-007",
+        "MOD-010",
+        "MOD-012",
+        "MOD-017",
+        "MOD-019",
+        "MOD-020",
+        "MOD-032",
+        "MOD-033"
+      ],
+      "acceptance_criteria": [
+        "AC-028-02",
+        "AC-028-03",
+        "AC-028-04",
+        "AC-028-05",
+        "AC-028-06",
+        "AC-028-07",
+        "AC-028-08",
+        "AC-028-09",
+        "AC-028-10",
+        "AC-028-11",
+        "AC-028-12",
+        "AC-028-13",
+        "AC-028-14"
+      ],
+      "objects": [
+        "Layercake.vw_silv_contact_year_paid_amount",
+        "Layercake.silv_event_amount",
+        "Layercake.usp_load_silv_event_amount",
+        "Layercake.silv_membership_events",
+        "Layercake.fact_membership_events",
+        "Layercake.usp_load_silv_membership_events_segments",
+        "Layercake.usp_load_fact_membership_events_segments"
+      ],
+      "status": "planned",
+      "build_tool": "migrations"
+    },
+    {
+      "id": "MOD-035",
+      "title": "Paid amount totals, daily run and handover",
+      "sequence": 35,
+      "scope": "One migration after MOD-034's. Changes the MOD-015 usp_report_last_full_year_totals to add the measure rows 'paid_amount_gbp_total' and 'paid_amount_gbp_no_event_total' (RULE-191), with the result set's columns and every existing measure unchanged; and the MOD-016 usp_run_payment_segments to run usp_load_brnz_subs_payment with its other bronze loads under the same run_id (RULE-183). usp_run_daily_load, the daily count and every other load are unchanged. Tests cover AC-028-15 and AC-028-16 with a fixed as-of date, and AC-028-17 through usp_run_daily_load, showing a paid amount change writes no adjustment row and changes no daily count cell. The Tester amends merged conditions that count the segment run's loads (for example TC-023-001, TC-023-009, TC-023-010 and TC-025-016) or list the report's exact measure rows, only to add the new load or the two measures. The documentation update changes docs/handover/03-data-lineage.md, 04-runbook.md (the Q-075 count-only check as a human step before production) and 06-known-limitations.md (AC-028-18, RULE-192). The down script restores the MOD-015 and MOD-016 procedures.",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-014",
+        "REQ-015"
+      ],
+      "depends_on": [
+        "MOD-002",
+        "MOD-003",
+        "MOD-004",
+        "MOD-005",
+        "MOD-006",
+        "MOD-007",
+        "MOD-008",
+        "MOD-009",
+        "MOD-010",
+        "MOD-011",
+        "MOD-012",
+        "MOD-015",
+        "MOD-016",
+        "MOD-017",
+        "MOD-018",
+        "MOD-019",
+        "MOD-020",
+        "MOD-021",
+        "MOD-022",
+        "MOD-023",
+        "MOD-024",
+        "MOD-025",
+        "MOD-026",
+        "MOD-027",
+        "MOD-028",
+        "MOD-029",
+        "MOD-030",
+        "MOD-031",
+        "MOD-032",
+        "MOD-033",
+        "MOD-034"
+      ],
+      "acceptance_criteria": [
+        "AC-028-15",
+        "AC-028-16",
+        "AC-028-17",
+        "AC-028-18"
+      ],
+      "objects": [
+        "Layercake.usp_report_last_full_year_totals",
+        "Layercake.usp_run_payment_segments"
       ],
       "status": "planned",
       "build_tool": "migrations"
