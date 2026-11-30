@@ -10,6 +10,9 @@ BEGIN
     EXEC tSQLt.FakeTable 'Layercake.silv_ref_payment_method';
     EXEC tSQLt.FakeTable 'Layercake.silv_ref_payer_type';
     EXEC tSQLt.FakeTable 'Layercake.silv_ref_concession_type';
+    -- MOD-035: the last full year totals also read these for the two paid measures; left empty here.
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment';
+    EXEC tSQLt.FakeTable 'Layercake.silv_event_amount';
 
     INSERT INTO Layercake.ref_campaign_year_config (campaign_year, campaign_year_start, campaign_year_end, bulk_lapse_date)
     VALUES (2024, '2023-10-01', '2024-09-30', '2024-09-30'),
@@ -140,12 +143,15 @@ BEGIN
     INSERT INTO #Actual (campaign_year, measure, category, value)
     EXEC Layercake.usp_report_last_full_year_totals @as_of_date = '2026-03-01';
 
+    -- MOD-035 (RULE-191) adds the two paid measures, NULL with no payments and no events.
     SELECT campaign_year, measure, category, value
     INTO #Expected
     FROM (VALUES (CAST(2025 AS int), CAST('corporate_paid_members' AS varchar(40)), CAST(NULL AS nvarchar(100)), CAST(0 AS decimal(19,4))),
                  (2025, 'corporate_share_pct', NULL, NULL),
                  (2025, 'invoiced_subtotal_gbp_total', NULL, NULL),
-                 (2025, 'subs_amount_gbp_total', NULL, NULL)) AS v(campaign_year, measure, category, value);
+                 (2025, 'subs_amount_gbp_total', NULL, NULL),
+                 (2025, 'paid_amount_gbp_total', NULL, NULL),
+                 (2025, 'paid_amount_gbp_no_event_total', NULL, NULL)) AS v(campaign_year, measure, category, value);
 
     EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';
 END;
@@ -163,6 +169,7 @@ BEGIN
     INSERT INTO #Actual (campaign_year, measure, category, value)
     EXEC Layercake.usp_report_last_full_year_totals @as_of_date = '2026-03-01';
 
+    -- MOD-035 (RULE-191) adds the two paid measures, NULL with no payments and no events.
     SELECT campaign_year, measure, category, value
     INTO #Expected
     FROM (VALUES (CAST(2025 AS int), CAST('paid_members_by_payment_method' AS varchar(40)), CAST(N'Not applicable' AS nvarchar(100)), CAST(1 AS decimal(19,4))),
@@ -174,7 +181,9 @@ BEGIN
                  (2025, 'subs_amount_gbp_total', NULL, NULL),
                  (2025, 'paid_members_by_concession_type', N'Not applicable', 1),
                  (2025, 'paid_members_by_concession_type', N'No concession', 1),
-                 (2025, 'paid_members_by_concession_type', N'Unknown', 1)) AS v(campaign_year, measure, category, value);
+                 (2025, 'paid_members_by_concession_type', N'Unknown', 1),
+                 (2025, 'paid_amount_gbp_total', NULL, NULL),
+                 (2025, 'paid_amount_gbp_no_event_total', NULL, NULL)) AS v(campaign_year, measure, category, value);
 
     EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';
 END;
