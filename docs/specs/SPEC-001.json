@@ -4,10 +4,10 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "SPEC-001",
-    "version": 10,
+    "version": 11,
     "produced_by": "analyst",
-    "produced_at": "2026-11-26T16:49:45Z",
-    "status": "approved",
+    "produced_at": "2026-11-30T12:48:53Z",
+    "status": "for_review",
     "source_artefacts": [
       "docs/requirements/BR-001-payment-segments-tracker.md",
       "docs/reviews/SPEC-001-review-1.md",
@@ -27,15 +27,11 @@
       "docs/amendments/AMD-006.json",
       "docs/amendments/AMD-007.json",
       "docs/amendments/AMD-008.json",
-      "docs/amendments/AMD-009.json"
-    ],
-    "approval": {
-      "approved_by": "Mike",
-      "approved_at": "2026-11-26T17:05:00Z",
-      "gate": "spec_signoff"
-    }
+      "docs/amendments/AMD-009.json",
+      "docs/amendments/AMD-010.json"
+    ]
   },
-  "summary": "Adds financial segments and invoiced amounts to the Phase 1 Layercake membership solution (schema Layercake), and changes how Retired members are recognised. Every membership event (Join, Change, Lapse, Readmission, Renewal) and paid member can be filtered by payment method, payer type (Individual or Corporate) and concession type. Segment values are held once per contact per Campaign Year in a new silv_member_year_attributes table and copied onto every event, with flags showing values carried forward from an earlier year. Every segment uses the same reserved values: Unknown (0), Unrecognised (-1) and Not applicable (-2). Each contact-year's invoiced amount in GBP comes from Subs.vwSubsMemberStatuses ('Inv Total Amount'), landed in the Phase 1 brnz_subs_status. It is carried on one Join, Renewal or Readmission event as invoiced_subtotal_gbp (with subs_amount_gbp equal to it), with a status that explains any missing amount. The invoices set the segments and feed the anomaly checks, but never the revenue. Invoice lines are landed at the source's ledger-distribution grain, one row per (recid, postingtype, accountdisplayvalue), and every reader takes a transaction's settled amount once per transaction. Corporate subscriptions are landed one row per contact, scheme and Campaign Year: where the source repeats a key, a fixed order picks the copy to keep, and the load no longer fails on it. A corporate subscription row with no Campaign Year is skipped and counted rather than landed, and does not stop the load. A retirement date derived from the first invoice with a retired concession replaces apuk_retirementdate in the Practising / Retired logic, so Phase 1 results split by membership status change. The employer segment is delivered as findings only. The daily load keeps every past daily count in line with the current silver data on every run, from 2020-10-01, with no manual step. It records each change to a past or repeated day in an adjustment history that gives the figures as known at any time. One call of Layercake.usp_run_daily_load also runs the payment and invoice segment loads. On a normal day the daily count recomputes only the contacts whose inputs changed, and the gold daily fact is synced cell by cell, with results identical to a full recompute. The daily member counts (silv_daily_count_detail and fact_daily_member_count_detail) are also split by payment method, payer type and concession type, taken from each contact's attributes for the Campaign Year of the day, with every total at the old grain unchanged. A member's local group (CE.vwContact.rics_localgroupid, through CE.vwLocalGroup) is a new reported dimension. On every date, the existing country and region fields carry the values that follow from the member's local group, so regional figures agree with the business's local-group-based figures and Power BI needs no change. The member's own country and its region are kept in new columns. Results split by region or country change, history included. All other Phase 1 counts and measures stay the same. This version applies amendments AMD-001 (Mike, 2026-11-06 and 2026-11-09), AMD-002 (invoice line grain, Mike, 2026-11-11), AMD-003 (daily load accuracy, Mike, 2026-11-17), AMD-004 (corporate subscription repeated keys, Mike, 2026-11-18), AMD-005 (corporate subscription rows with no Campaign Year, Mike, 2026-11-18), AMD-006 (daily load speed, Mike, 2026-11-19), AMD-007 (daily count payment segments, Mike, 2026-11-20) and AMD-008 (member region by local group, Mike, 2026-11-26) to the spec that made the twelve changes in Damian Watson's review of 20 October 2026. Items that need Finance or real-data profiling stay as open questions, each with a stated working default.",
+  "summary": "Adds financial segments and invoiced amounts to the Phase 1 Layercake membership solution (schema Layercake), and changes how Retired members are recognised. Every membership event (Join, Change, Lapse, Readmission, Renewal) and paid member can be filtered by payment method, payer type (Individual or Corporate) and concession type. Segment values are held once per contact per Campaign Year in a new silv_member_year_attributes table and copied onto every event, with flags showing values carried forward from an earlier year. Every segment uses the same reserved values: Unknown (0), Unrecognised (-1) and Not applicable (-2). Each contact-year's invoiced amount in GBP comes from Subs.vwSubsMemberStatuses ('Inv Total Amount'), landed in the Phase 1 brnz_subs_status. It is carried on one Join, Renewal or Readmission event as invoiced_subtotal_gbp (with subs_amount_gbp equal to it), with a status that explains any missing amount. Each contact-year's paid subscription amount in GBP comes from Subs.vwSubsPayments ('Subs Paid GBP'), landed in a new bronze table. It is carried as paid_amount_gbp on the same event as the invoiced amount, alongside it and never in its place, and is reported in the last full Campaign Year totals. The invoiced amount is unchanged. The invoices set the segments and feed the anomaly checks, but never the revenue. Invoice lines are landed at the source's ledger-distribution grain, one row per (recid, postingtype, accountdisplayvalue), and every reader takes a transaction's settled amount once per transaction. Corporate subscriptions are landed one row per contact, scheme and Campaign Year: where the source repeats a key, a fixed order picks the copy to keep, and the load no longer fails on it. A corporate subscription row with no Campaign Year is skipped and counted rather than landed, and does not stop the load. A retirement date derived from the first invoice with a retired concession replaces apuk_retirementdate in the Practising / Retired logic, so Phase 1 results split by membership status change. The employer segment is delivered as findings only. The daily load keeps every past daily count in line with the current silver data on every run, from 2020-10-01, with no manual step. It records each change to a past or repeated day in an adjustment history that gives the figures as known at any time. One call of Layercake.usp_run_daily_load also runs the payment and invoice segment loads. On a normal day the daily count recomputes only the contacts whose inputs changed, and the gold daily fact is synced cell by cell, with results identical to a full recompute. The daily member counts (silv_daily_count_detail and fact_daily_member_count_detail) are also split by payment method, payer type and concession type, taken from each contact's attributes for the Campaign Year of the day, with every total at the old grain unchanged. A member's local group (CE.vwContact.rics_localgroupid, through CE.vwLocalGroup) is a new reported dimension. On every date, the existing country and region fields carry the values that follow from the member's local group, so regional figures agree with the business's local-group-based figures and Power BI needs no change. The member's own country and its region are kept in new columns. Results split by region or country change, history included. All other Phase 1 counts and measures stay the same. This version applies amendments AMD-001 (Mike, 2026-11-06 and 2026-11-09), AMD-002 (invoice line grain, Mike, 2026-11-11), AMD-003 (daily load accuracy, Mike, 2026-11-17), AMD-004 (corporate subscription repeated keys, Mike, 2026-11-18), AMD-005 (corporate subscription rows with no Campaign Year, Mike, 2026-11-18), AMD-006 (daily load speed, Mike, 2026-11-19), AMD-007 (daily count payment segments, Mike, 2026-11-20), AMD-008 (member region by local group, Mike, 2026-11-26), AMD-009 (local group fallback rules, Mike, 2026-11-26) and AMD-010 (paid amount from Subs payments, Mike, 2026-11-30) to the spec that made the twelve changes in Damian Watson's review of 20 October 2026. Items that need Finance or real-data profiling stay as open questions, each with a stated working default.",
   "glossary": {
     "Campaign Year": "The RICS subscription year, as held in Layercake.ref_campaign_year_config and on the invoice source (Subs.tblSubsInvoices.Campaign_Year).",
     "Eligible invoice": "A subscription invoice that may set a contact-year's segments and be matched to an event for the invoice checks (RULE-014, RULE-084). Credit notes and enrolment- or application-fee-only invoices are never eligible. A fully credited invoice is eligible only when the contact-year has no other eligible invoice.",
@@ -55,7 +51,8 @@
     "Repeated corporate subscription key": "A (Contact No, Scheme No, Sub Campaign Year) that appears on more than one row of Subs.vwCorpSubscriptions, because the view is at subscription-user grain. Bronze keeps one copy (RULE-128).",
     "Corporate subscription row with no Campaign Year": "A row of Subs.vwCorpSubscriptions whose 'Sub Campaign Year' is NULL, because the subscription's licence key in CRM (CE.vwRicsv2Subscription.apuk_licensekey) is not yet set. It is skipped and counted, not landed (RULE-134, RULE-135).",
     "Local group": "The RICS local group a member belongs to: CE.vwContact.rics_localgroupid, described by CE.vwLocalGroup. From AMD-008 it sets the country and region the member is reported under, but only when it is usable: CE.vwLocalGroup holds it, it is active (statecode 0), it has a country, and it gives a region in both apuk_worldregionid_name and Market_reporting_region. Any other member keeps their own country and its region in every field, with local_group_id 0 Unknown (REQ-027, RULE-171, AMD-009).",
-    "Own country": "The member's own country (CE.vwContact.rics_countryid), which set country_id and region before AMD-008. It is kept as contact_country_id, together with the region that country gives (REQ-027)."
+    "Own country": "The member's own country (CE.vwContact.rics_countryid), which set country_id and region before AMD-008. It is kept as contact_country_id, together with the region that country gives (REQ-027).",
+    "Paid amount": "paid_amount_gbp: a contact-year's paid subscription amount in GBP, the sum of Subs.vwSubsPayments 'Subs Paid GBP' for the contact and Campaign Year as at the load. It is carried on the same event as the invoiced amount, alongside it (REQ-028)."
   },
   "requirements": [
     {
@@ -1688,7 +1685,7 @@
         },
         {
           "id": "RULE-070",
-          "rule": "For the last full Campaign Year the queries return: paid members by payment method; the corporate count and the corporate share of paid members; the totals of invoiced_subtotal_gbp and of subscription invoiced (subs_amount_gbp); and paid members by concession type."
+          "rule": "For the last full Campaign Year the queries return: paid members by payment method; the corporate count and the corporate share of paid members; the totals of invoiced_subtotal_gbp and of subscription invoiced (subs_amount_gbp); and paid members by concession type. From AMD-010 they also return the total paid amount (paid_amount_gbp) and the paid amount on no event (RULE-191)."
         }
       ],
       "acceptance_criteria": [
@@ -3120,6 +3117,209 @@
           "criterion": "From the fully loaded AC-027-01 state, the 'Gulf' row of CE.vwLocalGroup changes statecode from 0 to 1, and nothing else in the source changes. The next usp_run_daily_load runs with no @RebuildFrom, @FullRebuild or manual step. On every loaded date from 2020-10-01, G1 is counted in silv_daily_count_detail under region 'UK&I', country_id United Kingdom, local_group_id 0 and contact_country_id United Kingdom, with own-country region 'UK&I', and not in any cell with region 'MEA', country_id United Arab Emirates or local_group_id 'Gulf'. silv_daily_count has G1 under region 'UK&I'. Both Renewals in silv_membership_events and G1's silv_annual_rate_base rows for 2021 and 2025 carry country_id United Kingdom and local_group_id 0. G1's rows in fact_membership_events, fact_annual_rate_base and fact_daily_member_count_detail carry local_group_id 0 and reach region_name 'UK&I' and market_reporting_region 'UK&I' through country_id and dim_country. silv_daily_count_detail, silv_daily_count and fact_daily_member_count_detail (except id) equal the result of usp_load_silver @FullRebuild = 1 and the gold load on the same data: 0 rows differ, 0 missing, 0 extra. For every cell and measure, the run's adjustment rows equal the stored figure after the run minus before it: 0 mismatches."
         }
       ]
+    },
+    {
+      "id": "REQ-028",
+      "title": "Paid subscription amount from Subs payments, alongside the invoiced amount",
+      "type": "functional",
+      "priority": "must",
+      "source_br_ids": [
+        "BR-001"
+      ],
+      "description": "Mike, 2026-11-30 (AMD-010): 'Can you add a new requirement to change the paid invoice amounts sourcing to use the vwSubsPayment view instead?' Asked whether paid amounts should be added alongside the invoiced amounts or replace them, Mike chose 'Add paid alongside invoiced'. RPST carries only an invoiced amount today (REQ-008: Subs.vwSubsMemberStatuses 'Inv Total Amount', as invoiced_subtotal_gbp and subs_amount_gbp). The business reports paid subscription amounts from Subs.vwSubsPayments ('Subs Paid GBP'). On 2026-11-27 these differed slightly from vwSubsMemberStatuses 'Inv Paid Amount', because vwSubsMemberStatuses has no row for some paid contact-years that are not in Omni. From this change the paid subscription amount is a reported measure in GBP. It is taken from Subs.vwSubsPayments 'Subs Paid GBP' for the member's contact and Campaign Year, landed 1:1 in a new bronze table, and carried on the same event that carries the invoiced amount (RULE-098). Paid amounts can then be reported by segment from the same events, and agree with the business's Subs payments figures. The invoiced amount (invoiced_subtotal_gbp, subs_amount_gbp, amount_status) is unchanged, so existing Power BI measures do not change. The paid amount sits alongside it, never in its place, and is never taken from Subs.vwSubsMemberStatuses, the invoices or the invoice lines. Scope: wherever the invoiced amount is reported today, which is the silver and gold membership events and the last full Campaign Year totals (REQ-014). It covers every Campaign Year the source holds, including closed years. The source holds Campaign Year 2022 onward only, because Subs.usp_Refresh_SubsPayments takes the Campaign Year from Subs.tblSubsInvoices. Names marked as proposed are the design's to confirm.",
+      "business_rules": [
+        {
+          "id": "RULE-183",
+          "rule": "Subs.vwSubsPayments is landed 1:1 into a new bronze table, Layercake.brnz_subs_payment (name proposed), with the standard bronze audit columns (RULE-004). It holds one row per source row, keyed on 'Rec ID' (assumes Q-075). It lands at least 'Rec ID', 'Contact No', 'Campaign Year', 'Trans Date', 'Trans Date Adj', 'Invoice', 'Payment Status' and 'Subs Paid GBP', with no transformation. Whether the view's other columns are also landed is the design's decision. A row with a NULL 'Campaign Year' is landed like any other (assumes Q-075). The load runs the row-count check of RULE-005 (live rows equal source rows) and logs through Layercake.usp_etl_log_start and Layercake.usp_etl_log_end. It runs within Layercake.usp_run_payment_segments, and so within Layercake.usp_run_daily_load (RULE-123), and a failure fails the run as RULE-125 says."
+        },
+        {
+          "id": "RULE-184",
+          "rule": "A contact-year's paid amount is the sum of subs_paid_gbp over the live brnz_subs_payment rows (_is_deleted = 0) with that contact_no and campaign_year, taken as the source gives them (Q-072). There is no floor at 0: refund and reversal rows reduce the amount, and a negative total stays negative. Rows on a 'Fully Credited' invoice add 0, because Subs.usp_Refresh_SubsPayments sets their Subs Paid GBP to 0. Rows on a Bad Debt Write Off invoice are summed as the source gives them, with no special treatment. A row whose subs_paid_gbp is NULL adds nothing. This is the same column the business's Subs payments figures sum with no adjustment (Subs.vwSubsPayments_Extended)."
+        },
+        {
+          "id": "RULE-185",
+          "rule": "The event that carries the invoiced amount under RULE-098 also carries the paid amount, as paid_amount_gbp (name proposed). It takes the paid amount of its contact_no and its amount Campaign Year (RULE-032), so a Join uses its first paid position's year (Q-070). The carrier is chosen by RULE-098's order alone (Readmission, then Renewal, then Join, then the earliest event_date, then the lowest event_id), never from amount_status. It therefore still carries the paid amount when its contact and amount Campaign Year has no live brnz_subs_status row, or a null Inv Total Amount. In that case every event in the contact-year has amount_status 'No invoice' (Q-071). Every other event has a null paid_amount_gbp. That includes the other Join, Renewal and Readmission events of the same contact and amount Campaign Year, and every Change and Lapse event."
+        },
+        {
+          "id": "RULE-186",
+          "rule": "The carrying event's paid_amount_gbp is null, not 0.00, when its contact and amount Campaign Year has no live brnz_subs_payment row. That includes every amount Campaign Year before 2022, which the source does not cover (Q-074). A contact-year whose rows net to 0 gives 0.00."
+        },
+        {
+          "id": "RULE-187",
+          "rule": "A contact-year with payment rows but no Join, Renewal or Readmission event with that contact and amount Campaign Year has its paid amount carried by no event (Q-071). A brnz_subs_payment row with a NULL campaign_year is carried by no event (assumes Q-075). Neither raises a data anomaly."
+        },
+        {
+          "id": "RULE-188",
+          "rule": "The invoiced amount is unchanged. invoiced_subtotal_gbp, subs_amount_gbp and amount_status keep their values and rules (RULE-032 to RULE-041, RULE-088 and RULE-098), and the paid amount never replaces them. The paid amount is never taken from Subs.vwSubsMemberStatuses or Layercake.brnz_subs_status (including 'Inv Paid Amount'), from brnz_subs_invoice or from brnz_subs_invoice_line. Every existing column of silv_membership_events and fact_membership_events keeps its name and data type. The number of events, every event_nk and every event_id are unchanged (RULE-002)."
+        },
+        {
+          "id": "RULE-189",
+          "rule": "The paid amount is as at the load (Q-073). It includes every row the source holds when the load runs, whatever its 'Trans Date' or 'Trans Date Adj'. No 'Trans Date Adj' on-or-before-today filter is applied, as Subs.vwSubsPayments_Extended applies, so advance payments for a later Campaign Year count. A later payment, reversal or correction changes the carrying event's paid amount in place on the next run, and no history of earlier paid amounts is kept. Subs.usp_Refresh_SubsPayments clamps 'Trans Date Adj' inside its Campaign Year, so for every closed Campaign Year, including the last full Campaign Year, both bases give the same figure. They can differ only for the current and later Campaign Years, through advance payments."
+        },
+        {
+          "id": "RULE-190",
+          "rule": "fact_membership_events carries paid_amount_gbp copied from silv_membership_events as an additive measure. Its sum, and the number of events with a non-null value, equal those of silver."
+        },
+        {
+          "id": "RULE-191",
+          "rule": "Layercake.usp_report_last_full_year_totals (RULE-070) returns two more measure rows, each with category NULL, in its existing long-form result set, whose columns do not change. Measure names are the design's decision, for example 'paid_amount_gbp_total' and 'paid_amount_gbp_no_event_total'. (1) The total paid amount: the sum of paid_amount_gbp over the last full Campaign Year's Join, Renewal and Readmission events, grouped by each event's own campaign_year, as the invoiced totals are (RULE-070). (2) The paid amount on no event: the sum of the paid amounts of the contact-years whose Campaign Year is the last full Campaign Year and which have no Join, Renewal or Readmission event with that contact and amount Campaign Year (Q-071). Each is NULL when there is nothing to add, like the other sums. Every measure the report returned before this change keeps its value."
+        },
+        {
+          "id": "RULE-192",
+          "rule": "The handover pack describes brnz_subs_payment and paid_amount_gbp: their source, that the paid amount sits alongside the invoiced amount on the same event, and that it is as at the load (RULE-072). Its known limitations state four things. A contact-year with payments but no Join, Renewal or Readmission event, and a payment row with no Campaign Year, are carried by no event, and the first shows in the paid-on-no-event total. The paid amount for the current and later Campaign Years includes advance payments, which the business's figures dated up to today leave out (RULE-189). Bad Debt Write Off rows are summed as the source gives them (RULE-184). Before the migration goes to production, the runbook and deployment notes list the count-only check of Q-075 on Subs.vwSubsPayments as a human step. If the number of rows differs from the number of distinct Rec IDs, the rule for repeated keys goes to Mike before deployment."
+        }
+      ],
+      "mappings": [
+        {
+          "source": "Subs.vwSubsPayments.Rec ID",
+          "target": "Layercake.brnz_subs_payment.rec_id",
+          "transformation": "1:1; source row key (assumes Q-075)."
+        },
+        {
+          "source": "Subs.vwSubsPayments.Contact No",
+          "target": "Layercake.brnz_subs_payment.contact_no",
+          "transformation": "1:1. The settlement's customer account, which equals the RICS contact number (contact_no)."
+        },
+        {
+          "source": "Subs.vwSubsPayments.Campaign Year",
+          "target": "Layercake.brnz_subs_payment.campaign_year",
+          "transformation": "1:1. The Campaign Year of the settled invoice. A NULL lands as NULL (assumes Q-075).",
+          "nullable": true
+        },
+        {
+          "source": "Subs.vwSubsPayments.Trans Date",
+          "target": "Layercake.brnz_subs_payment.trans_date",
+          "transformation": "1:1",
+          "nullable": true
+        },
+        {
+          "source": "Subs.vwSubsPayments.Trans Date Adj",
+          "target": "Layercake.brnz_subs_payment.trans_date_adj",
+          "transformation": "1:1. Not used to filter the paid amount (RULE-189).",
+          "nullable": true
+        },
+        {
+          "source": "Subs.vwSubsPayments.Invoice",
+          "target": "Layercake.brnz_subs_payment.invoice",
+          "transformation": "1:1",
+          "nullable": true
+        },
+        {
+          "source": "Subs.vwSubsPayments.Payment Status",
+          "target": "Layercake.brnz_subs_payment.payment_status",
+          "transformation": "1:1",
+          "nullable": true
+        },
+        {
+          "source": "Subs.vwSubsPayments.Subs Paid GBP",
+          "target": "Layercake.brnz_subs_payment.subs_paid_gbp",
+          "transformation": "1:1, GBP, full source precision.",
+          "nullable": true
+        },
+        {
+          "source": "derived",
+          "target": "Layercake.brnz_subs_payment._loaded_at, _updated_at, _is_deleted, _deleted_at",
+          "transformation": "Audit columns populated as on existing bronze tables."
+        },
+        {
+          "source": "Layercake.brnz_subs_payment.subs_paid_gbp",
+          "target": "Layercake.silv_membership_events.paid_amount_gbp (name proposed)",
+          "transformation": "Sum over the live rows (_is_deleted = 0) with contact_no = the event's contact_no and campaign_year = the event's amount Campaign Year (RULE-032, RULE-184). Set on the event chosen by RULE-098 only (RULE-185). Null on every other event, and where no live row matches (RULE-186).",
+          "nullable": true
+        },
+        {
+          "source": "Layercake.silv_membership_events.paid_amount_gbp",
+          "target": "Layercake.fact_membership_events.paid_amount_gbp (name proposed)",
+          "transformation": "Copy; additive measure (RULE-190).",
+          "nullable": true
+        },
+        {
+          "source": "Layercake.silv_membership_events.paid_amount_gbp",
+          "target": "Layercake.usp_report_last_full_year_totals: total paid amount measure row (name set by the design)",
+          "transformation": "Sum over the last full Campaign Year's Join, Renewal and Readmission events, grouped by the event's own campaign_year. Category NULL. NULL when there is nothing to add (RULE-191).",
+          "nullable": true
+        },
+        {
+          "source": "Layercake.brnz_subs_payment.subs_paid_gbp",
+          "target": "Layercake.usp_report_last_full_year_totals: paid amount on no event measure row (name set by the design)",
+          "transformation": "Sum of the paid amounts (RULE-184) of the contact-years with campaign_year equal to the last full Campaign Year and no Join, Renewal or Readmission event with that contact and amount Campaign Year. Category NULL. NULL when there are none (RULE-191, Q-071).",
+          "nullable": true
+        }
+      ],
+      "acceptance_criteria": [
+        {
+          "id": "AC-028-01",
+          "criterion": "Synthetic Subs.vwSubsPayments holds 6 rows with distinct Rec IDs 8001 to 8006. Row 8001 has Subs Paid GBP 123.456789, row 8004 has -50.000000, and row 8006 (contact PA15, Subs Paid GBP 75.000000) has Campaign Year NULL. The first load logs 'Success' with rows_inserted 6 and leaves 6 live rows in Layercake.brnz_subs_payment. Every landed column equals the source value for the same Rec ID: row 8001 holds 123.456789, row 8004 holds -50.000000, and row 8006 holds campaign_year NULL (assumes Q-075). _loaded_at and _updated_at are not null on every row. A second load on unchanged source records 0 rows inserted, 0 updated and 0 deleted, and the table still holds 6 live rows."
+        },
+        {
+          "id": "AC-028-02",
+          "criterion": "Contact PA1 has a 2025 Renewal and a live 2025 brnz_subs_status row with Inv Total Amount 450.00 and Member Invoice Position 'Fully Paid'. It also has two 2025 payment rows with Subs Paid GBP 300.00 and 150.00. In silv_membership_events and fact_membership_events, the Renewal carries paid_amount_gbp 450.00, invoiced_subtotal_gbp 450.00, subs_amount_gbp 450.00 and amount_status 'Invoiced'."
+        },
+        {
+          "id": "AC-028-03",
+          "criterion": "Contact PA2 has a 2025 Renewal, a 2025 status row with Inv Total Amount 450.00 and Member Invoice Position 'Partially Paid', and one 2025 payment row with Subs Paid GBP 200.00. The Renewal carries paid_amount_gbp 200.00, invoiced_subtotal_gbp 450.00 and amount_status 'Invoiced'."
+        },
+        {
+          "id": "AC-028-04",
+          "criterion": "Contact PA3 has a 2025 Renewal dated 2024-11-05 and a 2025 Readmission dated 2025-03-10, a 2025 status row with Inv Total Amount 900.00 and Member Invoice Position 'Fully Paid', and 2025 payment rows of 500.00 and 400.00. The Readmission carries paid_amount_gbp 900.00 and invoiced_subtotal_gbp 900.00. The Renewal has null paid_amount_gbp, null invoiced amounts and amount_status 'Counted on another event' (Q-070)."
+        },
+        {
+          "id": "AC-028-05",
+          "criterion": "Contact PA4 has a 2025 Renewal dated 2024-11-05, a 2025 Readmission dated 2025-03-10, no 2025 brnz_subs_status row and one 2025 payment row of 450.00. The Readmission carries paid_amount_gbp 450.00. The Renewal has null paid_amount_gbp. Both events keep null invoiced_subtotal_gbp and subs_amount_gbp and amount_status 'No invoice'. Contact PA17 has one 2025 Renewal, a 2025 status row with Inv Total Amount null, and a 2025 payment row of 120.00. The Renewal carries paid_amount_gbp 120.00, null invoiced amounts and amount_status 'No invoice' (Q-070, Q-071)."
+        },
+        {
+          "id": "AC-028-06",
+          "criterion": "Contact PA5 has a Join in Campaign Year 2024 whose first paid position is in 2025, and no other Join, Renewal or Readmission. PA5 has a 2025 status row with Inv Total Amount 200.00, a 2024 payment row of 30.00 and a 2025 payment row of 200.00. The Join carries paid_amount_gbp 200.00 and invoiced_subtotal_gbp 200.00 (Q-070)."
+        },
+        {
+          "id": "AC-028-07",
+          "criterion": "PA1 also has a 2025 Lapse, and PA2 a 2025 Change. Both have null paid_amount_gbp, although both contacts have 2025 payment rows. In the synthetic set, 0 Change or Lapse events in silv_membership_events or fact_membership_events have a non-null paid_amount_gbp."
+        },
+        {
+          "id": "AC-028-08",
+          "criterion": "Each of the following contacts has one 2025 Renewal and a 2025 status row (Q-072). PA6 has 2025 payment rows of 450.00, -450.00 and 400.00, and its Renewal carries paid_amount_gbp 400.00. PA7 has rows of 100.00 and -150.00, and its Renewal carries -50.00 (no floor at 0). PA8 has a row with Payment Status 'Fully Credited', Settle Amount GBP 300.00 and Subs Paid GBP 0.00, and a row of 420.00, and its Renewal carries 420.00. PA9's status row has Member Invoice Position 'Bad Debt Write Off' and Inv Total Amount 100.00, and its two payment rows with Payment Status 'Bad Debt Write Off' have Subs Paid GBP 60.00 and 20.00. PA9's Renewal carries paid_amount_gbp 80.00, invoiced_subtotal_gbp 100.00 and amount_status 'Invoiced'."
+        },
+        {
+          "id": "AC-028-09",
+          "criterion": "Contact PA10 has a 2025 Renewal, a 2025 status row with Inv Total Amount 450.00 and no payment rows. Its Renewal has null paid_amount_gbp, not 0.00, and invoiced_subtotal_gbp 450.00. Contact PA11 has a 2025 Renewal and 2025 payment rows of 100.00 and -100.00, and its Renewal carries paid_amount_gbp 0.00, not null. Contact PA12 has a Renewal in Campaign Year 2021 and no payment rows. Its Renewal has null paid_amount_gbp and amount_status 'Before invoice data' (Q-074)."
+        },
+        {
+          "id": "AC-028-10",
+          "criterion": "Contact PA13 has a Campaign Year 2027 Renewal dated 2026-10-20 and a 2027 status row with Inv Total Amount 450.00. It has two 2027 payment rows: 300.00 with Trans Date Adj 2026-10-20, and 150.00 whose Trans Date Adj is later than the date the load runs. The Renewal carries paid_amount_gbp 450.00. A third 2027 row of 50.00 is then added, and the next load runs with no manual step. The same event (same event_id and event_nk) then carries paid_amount_gbp 500.00, and the row counts of silv_membership_events and fact_membership_events are unchanged (Q-073)."
+        },
+        {
+          "id": "AC-028-11",
+          "criterion": "On the same synthetic data, compare silv_membership_events and fact_membership_events before and after the change. invoiced_subtotal_gbp, subs_amount_gbp and amount_status are identical on every event: 0 differences. Row counts by event_type and the (event_nk, event_id) pairs are identical. Every column the two tables had before keeps its name and data type: 0 removed, 0 renamed, 0 retyped. AC-008-01 to AC-008-27 still pass. Changing PA2's payment row from 200.00 to 250.00 and reloading changes PA2's paid_amount_gbp to 250.00 and leaves its invoiced_subtotal_gbp at 450.00. Changing PA2's Inv Total Amount from 450.00 to 500.00 and reloading leaves its paid_amount_gbp at 250.00."
+        },
+        {
+          "id": "AC-028-12",
+          "criterion": "Contact PA16 has a 2025 Renewal and a 2025 status row with Inv Total Amount 450.00 and Member Invoice Position 'Fully Paid'. Its 2025 brnz_subs_invoice row has invoice_amount_gbp 500.00, and payment lines in brnz_subs_invoice_line settle it for 520.00. Its 2025 payment rows in Subs.vwSubsPayments sum to 410.00. The Renewal carries paid_amount_gbp 410.00. Changing the invoice amount and the payment lines' settled amounts and reloading leaves it at 410.00."
+        },
+        {
+          "id": "AC-028-13",
+          "criterion": "In the synthetic set, the sum of paid_amount_gbp in fact_membership_events equals the sum in silv_membership_events. The number of events with a non-null paid_amount_gbp is the same in both tables, and so is the paid_amount_gbp of every event matched on event_id: 0 differences."
+        },
+        {
+          "id": "AC-028-14",
+          "criterion": "Contact PA14 has 2025 payment rows of 250.00 and no Join, Renewal or Readmission event whose amount Campaign Year is 2025. No event in silv_membership_events or fact_membership_events carries any of it. Contact PA15 has a 2025 Renewal and no 2025 payment row. Its only payment row, 8006 in AC-028-01, has Campaign Year NULL. PA15's Renewal has null paid_amount_gbp, and no event carries row 8006's 75.00. Neither case adds a row to silv_data_anomaly (Q-071, assumes Q-075)."
+        },
+        {
+          "id": "AC-028-15",
+          "criterion": "usp_report_last_full_year_totals runs with @as_of_date 2026-06-15, so the last full Campaign Year is 2025. The synthetic set's only 2025 Join, Renewal and Readmission events are PB1's Renewal and PB2's Readmission, so no Join's amount Campaign Year differs from its own Campaign Year. PB1 has 2025 payment rows of 450.00, and PB2 has rows of 300.00 and -20.00. PB3 has 2025 payment rows of 250.00 and no event with amount Campaign Year 2025. There is also a payment row of 75.00 with Campaign Year NULL and a 2024 row of 40.00. The report returns a total paid amount of 730.00 and a paid amount on no event of 250.00, each with category NULL. 730.00 + 250.00 = 980.00, which equals the sum of subs_paid_gbp over the live brnz_subs_payment rows with campaign_year 2025. Every measure the report returned before the change is still returned, with the same value (Q-071)."
+        },
+        {
+          "id": "AC-028-16",
+          "criterion": "On the AC-028-15 set without PB3's rows, the paid-amount-on-no-event measure row is returned with value NULL, and the total paid amount is 730.00. The result set's columns are still campaign_year, measure, category and value, and no output contains contact_no or any other contact-level column (Q-071)."
+        },
+        {
+          "id": "AC-028-17",
+          "criterion": "One call of usp_run_daily_load on the synthetic set, with no call of usp_run_payment_segments, leaves PA1's Renewal with paid_amount_gbp 450.00 in silv_membership_events and fact_membership_events. Layercake.etl_run_log holds a 'Success' row for the brnz_subs_payment load under that call's run_id. A following usp_run_daily_load on unchanged data records 0 rows inserted, 0 updated and 0 deleted for brnz_subs_payment. Then PA2's payment row changes from 200.00 to 250.00 and usp_run_daily_load runs again. This run writes 0 adjustment rows and changes no row of silv_daily_count_detail, silv_daily_count or fact_daily_member_count_detail."
+        },
+        {
+          "id": "AC-028-18",
+          "criterion": "The handover pack's data lineage describes Layercake.brnz_subs_payment and paid_amount_gbp, with Subs.vwSubsPayments 'Subs Paid GBP' as the source. It states that the paid amount sits on the same event as the invoiced amount, alongside it, and is as at the load. docs/handover/06-known-limitations.md states four things: paid amounts of contact-years with no Join, Renewal or Readmission event are carried by no event and shown in the paid-on-no-event total; payment rows with no Campaign Year are carried by no event; current and later Campaign Years include advance payments; and Bad Debt Write Off rows are summed as the source gives them. docs/handover/04-runbook.md lists the Q-075 count-only check on Subs.vwSubsPayments as a human step before the migration goes to production. It says that if row_count differs from rec_ids, the rule for repeated keys goes to Mike before deployment."
+        }
+      ]
     }
   ],
   "assumptions": [
@@ -3156,10 +3356,16 @@
     "A member whose local group is inactive (statecode not 0), has no country, or whose row gives no region in either region field (apuk_worldregionid_name or Market_reporting_region NULL or blank) is treated as having no usable local group: local_group_id 0 Unknown, and their own country and their own country's region in every field. Fields are never mixed between the local group and the own country (Q-063, answered by Q-066; Mike, AMD-009).",
     "CE holds only a member's current local group, with no history. The current local group applies to every date of the member's history, including closed Campaign Years, and a change of local group moves the whole history on the next run, as a change of country does (Q-064, accepted by Mike on 2026-11-26 and confirmed in AMD-009).",
     "contact_country_id and the region from the member's own country are kept on every table that keeps country_id for a member. They join the grain, with local_group_id, wherever country_id is in the grain (Q-065, accepted by Mike on 2026-11-26 and confirmed in AMD-009).",
-    "The deployment restatement to local-group regions is a change of basis and writes no adjustment rows of its own, as AMD-007's change of grain did (RULE-162). Adjustment rows written before deployment keep their figures and existing columns. They take contact_country_id equal to their stored country_id, an own-country region equal to their stored region, and local_group_id -2 Not applicable, a reserved row of silv_ref_local_group and dim_local_group. 'As known at' a time before deployment is therefore exact by own country and wherever region, country and local group are summed over, but is not split by the local group's region or country (Q-067; Mike, AMD-009)."
+    "The deployment restatement to local-group regions is a change of basis and writes no adjustment rows of its own, as AMD-007's change of grain did (RULE-162). Adjustment rows written before deployment keep their figures and existing columns. They take contact_country_id equal to their stored country_id, an own-country region equal to their stored region, and local_group_id -2 Not applicable, a reserved row of silv_ref_local_group and dim_local_group. 'As known at' a time before deployment is therefore exact by own country and wherever region, country and local group are summed over, but is not split by the local group's region or country (Q-067; Mike, AMD-009).",
+    "The event that carries the invoiced amount under RULE-098 carries the paid amount, in the same amount Campaign Year (RULE-032), so a Join uses its first paid position's year. The carrier is chosen by RULE-098's order alone, never from amount_status. Every other event, including Change and Lapse, has a null paid amount (Q-070, answered by Product Owner assumption ASM-017).",
+    "A contact-year with payments but no live vwSubsMemberStatuses row, or a null Inv Total Amount, still has its paid amount carried by the RULE-098 event. That event's invoiced amounts stay null and its amount_status stays 'No invoice'. A contact-year with payments but no Join, Renewal or Readmission event has its paid amount carried by no event. That amount is reported as a separate paid-on-no-event total in the last full Campaign Year totals (Q-071, answered by Product Owner assumption ASM-017).",
+    "The paid amount is the sum of 'Subs Paid GBP' over all the contact-year's rows as the source gives them, with no floor at 0. Reversal rows reduce it, rows on 'Fully Credited' invoices add 0 as the source sets them, and rows on a Bad Debt Write Off invoice are summed with no special treatment (Q-072, answered by Product Owner assumption ASM-017).",
+    "The paid amount is as at the load, from every row the source holds, with no 'Trans Date Adj' on-or-before-today filter. It is restated in place on the next run, and no history is kept. For closed Campaign Years this gives the same figure as a filter dated up to today (Q-073, answered by Product Owner assumption ASM-017).",
+    "A carrying event whose contact and amount Campaign Year has no payment row, including every year before 2022, has a null paid amount, not 0.00 (Q-074, answered by Product Owner assumption ASM-017).",
+    "'Rec ID' is unique in Subs.vwSubsPayments, so bronze lands one row per Rec ID. Rows with a NULL 'Campaign Year' are landed but carried by no event. A human runs the count-only check of Q-075 before the migration goes to production (Q-075)."
   ],
   "out_of_scope": [
-    "Power BI work: semantic model, DAX and report pages. AMD-008 is built so that Power BI needs no change.",
+    "Power BI work: semantic model, DAX and report pages. AMD-008 is built so that Power BI needs no change, and AMD-010 adds the paid amount without changing any existing measure.",
     "Payment method, payer type and concession keys on the annual rate base tables, fact_annual_rate_base and silv_annual_rate_base (AMD-007; Q-007).",
     "Building the employer segment (landing, grouping, key and dimension). This release delivers findings only; full employer segmentation is planned for early 2027 (Q-020).",
     "Spreading corporate firm-level discounts across individuals (working default for Q-005).",
@@ -3180,13 +3386,16 @@
     "Setting the licence key (CE.vwRicsv2Subscription.apuk_licensekey) on CRM schemes, which is a CRM data change (AMD-005).",
     "A data anomaly type for corporate subscription rows with no Campaign Year (AMD-005).",
     "Speeding up the payment segment loads (about 3.5 minutes) and the bronze loads (AMD-006).",
-    "The run schedule, including moving usp_run_daily_load after Subs.usp_Subs_Refresh_Data, which is a scheduling change (AMD-006, AMD-008).",
+    "The run schedule, including moving usp_run_daily_load after Subs.usp_Subs_Refresh_Data, which is a scheduling change (AMD-006, AMD-008, AMD-010).",
     "Any change to the daily count rule or its results at the old grain, to the adjustment history, or to the 'as known at' and adjustments review objects, other than two changes: adding payment_method_id, payer_type_id and concession_type_id to their detail grain (AMD-006, AMD-007), and the local group, country and region changes of REQ-027 (AMD-008).",
     "Further segments on the daily counts: employer (corporate account), currency and amounts (AMD-007).",
     "The payment_method_carried, payer_type_carried and concession_type_carried flags on the daily count tables and the gold daily fact (AMD-007).",
     "Members' address data (AMD-008).",
     "A history of members' local groups over time. CE holds only the current local group, which applies to every date (AMD-008; Q-064).",
-    "Any change to CE.vwContact, CE.vwLocalGroup or the CRM local group data behind them (AMD-008)."
+    "Any change to CE.vwContact, CE.vwLocalGroup or the CRM local group data behind them (AMD-008).",
+    "Fixing the source's incomplete copy of synapse_fo.CUSTSETTLEMENT, from which Subs.usp_Refresh_SubsPayments builds Subs.vwSubsPayments. The synapse_fo load owner owns it (AMD-010).",
+    "Replacing the invoiced amount with the paid amount, or taking a paid amount from Subs.vwSubsMemberStatuses ('Inv Paid Amount'), the invoices or the invoice lines (AMD-010).",
+    "A history of paid amounts by payment date. The paid amount is as at the load and restated in place (AMD-010; Q-073)."
   ],
   "open_questions": [
     {
@@ -3727,6 +3936,65 @@
         "REQ-027"
       ],
       "answer": "No adjustment rows for the deployment restatement (a change of basis, like AMD-007 RULE-162). Adjustment rows written before deployment keep their figures, take contact_country_id = their stored country_id and own-country region = their stored region, and local_group_id -2 Not applicable, because the local group was not recorded then (Mike, 2026-11-26, agreed in AMD-009). silv_ref_local_group and dim_local_group hold -2 Not applicable as a reserved row beside 0 Unknown, and no member is ever given -2. RULE-179 and AC-027-13 are amended to -2."
+    },
+    {
+      "id": "Q-070",
+      "question": "Which event carries the paid amount from Subs.vwSubsPayments, and in which Campaign Year? Does it follow the invoiced amount's rules (RULE-032, RULE-098)? (AMD-010)",
+      "raised_by": "analyst",
+      "status": "answered",
+      "blocks": [
+        "REQ-028"
+      ],
+      "answer": "The event that carries the invoiced amount under RULE-098 carries the paid amount, in the same amount Campaign Year (RULE-032), so a Join uses its first paid position's year. Every other event, including Change and Lapse, has a null paid amount. The carrier is chosen by RULE-098's order (event type, date and event_id) alone, never from amount_status, because a contact-year with no status row has every event 'No invoice' (Product Owner, ASM-017)."
+    },
+    {
+      "id": "Q-071",
+      "question": "What does a contact-year get that has payments but no Subs.vwSubsMemberStatuses row (or a null Inv Total Amount)? What does one get that has payments but no Join, Renewal or Readmission event? (AMD-010)",
+      "raised_by": "analyst",
+      "status": "answered",
+      "blocks": [
+        "REQ-028"
+      ],
+      "answer": "No status row, or a null Inv Total Amount: the RULE-098 event carries the paid amount, its invoiced amounts stay null and amount_status stays 'No invoice'. No Join, Renewal or Readmission event: no event carries the amount. Layercake.usp_report_last_full_year_totals gains a measure row (category NULL) for the paid amount on no event. It is the sum of the paid amounts of the last full Campaign Year's contact-years with no such event in that contact and amount Campaign Year, and NULL when there are none. The event-based paid total plus this total equals the source's paid total for the year when no Join's amount Campaign Year differs from its own Campaign Year (Product Owner, ASM-017)."
+    },
+    {
+      "id": "Q-072",
+      "question": "How are Bad Debt Write Off, credits, refunds and negative values treated in the paid amount? (AMD-010)",
+      "raised_by": "analyst",
+      "status": "answered",
+      "blocks": [
+        "REQ-028"
+      ],
+      "answer": "Sum 'Subs Paid GBP' over all the contact-year's rows as the source gives them, with no floor at 0. A negative total stays negative, and reversal rows reduce the amount. Rows on 'Fully Credited' invoices are 0 because Subs.usp_Refresh_SubsPayments sets them so. Rows on a Bad Debt Write Off invoice are summed as the source gives them, with no special treatment, because RPST cannot tell a write-off settlement from a cash payment. The business figures sum the same column with no adjustment (Product Owner, ASM-017)."
+    },
+    {
+      "id": "Q-073",
+      "question": "Is the paid amount as at the load date, or dated by payment date ('Trans Date' or 'Trans Date Adj'), and how do later payments restate it? (AMD-010)",
+      "raised_by": "analyst",
+      "status": "answered",
+      "blocks": [
+        "REQ-028"
+      ],
+      "answer": "As at the load, from every row the source holds, with no 'Trans Date Adj' on-or-before-today filter. It is restated in place on the next run, and no history is kept. 'Trans Date Adj' is clamped inside its Campaign Year, so for closed years both bases agree, and they can differ only for current and later years through advance payments (Product Owner, ASM-017)."
+    },
+    {
+      "id": "Q-074",
+      "question": "What is the paid amount of a carrying event whose contact-year has no payment rows, including every year before 2022 that the source does not cover: null or 0.00? (AMD-010)",
+      "raised_by": "analyst",
+      "status": "answered",
+      "blocks": [
+        "REQ-028"
+      ],
+      "answer": "Null, not 0.00. This matches the invoiced amount's null rules (RULE-041) and keeps 'no payment row' apart from 'payments that net to 0' (Product Owner, ASM-017)."
+    },
+    {
+      "id": "Q-075",
+      "question": "Is 'Rec ID' unique in Subs.vwSubsPayments, and how many rows have a NULL 'Campaign Year'? The source does not guarantee uniqueness, because Subs.usp_Refresh_SubsPayments joins CUSTSETTLEMENT to CUSTTRANS_RICS grouped by (RECID, PAYMMODE) and to Subs.tblSubsInvoices. Please run this count-only check on production before the migration goes to production: SELECT COUNT(*) AS row_count, COUNT(DISTINCT [Rec ID]) AS rec_ids, SUM(CASE WHEN [Campaign Year] IS NULL THEN 1 ELSE 0 END) AS rows_without_year, SUM(CASE WHEN [Campaign Year] IS NULL THEN [Subs Paid GBP] END) AS paid_without_year FROM Subs.vwSubsPayments. Working default: Rec ID is unique, bronze lands one row per Rec ID, and rows with a NULL Campaign Year are landed but carried by no event. If row_count differs from rec_ids, which rule applies to repeated Rec IDs? The business figures would include both copies. (Mike, human count-only step; AMD-010)",
+      "raised_by": "analyst",
+      "status": "open",
+      "blocks": [
+        "REQ-028"
+      ]
     }
   ]
 }
