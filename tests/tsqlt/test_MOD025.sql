@@ -694,6 +694,10 @@ AS
 BEGIN
     EXEC test_MOD025.[Arrange segment run];
 
+    -- MOD-035 (RULE-183): the run also calls usp_load_brnz_subs_payment; its source and target are faked empty.
+    EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+
     INSERT INTO Layercake.brnz_corporate_subscription
         (contact_no, scheme_no, scheme_name, sub_campaign_year, sub_status, sub_user_status, _is_deleted)
     VALUES (N'C2201', N'SCH-020', N'Scheme Twenty', 2025, N'Active',   N'Active', 0),
@@ -712,7 +716,7 @@ BEGIN
 
     SELECT v.status, v.step_rows
     INTO #ExpectedStatus
-    FROM (VALUES ('Success', 18)) AS v(status, step_rows);
+    FROM (VALUES ('Success', 19)) AS v(status, step_rows);
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedStatus', '#ActualStatus';
 
@@ -720,12 +724,13 @@ BEGIN
     INTO #ActualSteps
     FROM Layercake.etl_run_log AS l
     WHERE l.run_id = @run_id
-      AND l.step_name IN ('usp_run_payment_segments', 'brnz_corporate_subscription');
+      AND l.step_name IN ('usp_run_payment_segments', 'brnz_corporate_subscription', 'brnz_subs_payment');
 
     SELECT v.layer, v.step_name, v.status, v.rows_inserted, v.rows_updated, v.rows_deleted
     INTO #ExpectedSteps
     FROM (VALUES ('run',    'usp_run_payment_segments',    'Success', CAST(NULL AS int), CAST(NULL AS int), CAST(NULL AS int)),
-                 ('bronze', 'brnz_corporate_subscription', 'Success', 6, 1, 1))
+                 ('bronze', 'brnz_corporate_subscription', 'Success', 6, 1, 1),
+                 ('bronze', 'brnz_subs_payment',           'Success', 0, 0, 0))
          AS v(layer, step_name, status, rows_inserted, rows_updated, rows_deleted);
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedSteps', '#ActualSteps';
@@ -765,6 +770,10 @@ BEGIN
     EXEC tSQLt.SpyProcedure N'Layercake.usp_load_silv_daily_count';
     EXEC tSQLt.SpyProcedure N'Layercake.usp_load_fact_daily_member_count_detail';
 
+    -- MOD-035 (RULE-183): the segment run also calls usp_load_brnz_subs_payment; its source and target are faked empty.
+    EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+
     INSERT INTO Layercake.brnz_corporate_subscription
         (contact_no, scheme_no, scheme_name, sub_campaign_year, sub_status, sub_user_status, _is_deleted)
     VALUES (N'C2201', N'SCH-020', N'Scheme Twenty', 2025, N'Active',   N'Active', 0),
@@ -782,10 +791,10 @@ BEGIN
     WHERE l.run_id = @run_id
     GROUP BY l.status;
 
-    -- usp_run_daily_load, 3 Phase 1 stand-ins, usp_run_payment_segments and its 17 loads.
+    -- usp_run_daily_load, 3 Phase 1 stand-ins, usp_run_payment_segments and its 18 loads.
     SELECT v.status, v.step_rows
     INTO #ExpectedStatus
-    FROM (VALUES ('Success', 22)) AS v(status, step_rows);
+    FROM (VALUES ('Success', 23)) AS v(status, step_rows);
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedStatus', '#ActualStatus';
 
@@ -800,6 +809,18 @@ BEGIN
     FROM (VALUES ('Success', 6, 1, 1)) AS v(status, rows_inserted, rows_updated, rows_deleted);
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedLoad', '#ActualLoad';
+
+    SELECT l.layer, l.status, l.rows_inserted, l.rows_updated, l.rows_deleted
+    INTO #ActualPaymentLoad
+    FROM Layercake.etl_run_log AS l
+    WHERE l.run_id = @run_id
+      AND l.step_name = 'brnz_subs_payment';
+
+    SELECT v.layer, v.status, v.rows_inserted, v.rows_updated, v.rows_deleted
+    INTO #ExpectedPaymentLoad
+    FROM (VALUES ('bronze', 'Success', 0, 0, 0)) AS v(layer, status, rows_inserted, rows_updated, rows_deleted);
+
+    EXEC tSQLt.AssertEqualsTable '#ExpectedPaymentLoad', '#ActualPaymentLoad';
 
     SELECT b.contact_no, b.scheme_no, b.scheme_name, b.sub_campaign_year,
            CAST(b.sub_status AS varbinary(700)) AS sub_status_bytes,
