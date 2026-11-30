@@ -523,6 +523,31 @@ CREATE TABLE [Subs].[vwSubsMemberStatuses] (
     [Is Lapsed (MS)] varchar(1) NOT NULL
 );
 GO
+-- Subs.vwSubsPayments (view)
+IF OBJECT_ID(N'[Subs].[vwSubsPayments]') IS NULL
+CREATE TABLE [Subs].[vwSubsPayments] (
+    [Rec ID] bigint NOT NULL,
+    [Contact No] nvarchar(20) NOT NULL,
+    [Campaign Year] int NULL,
+    [Trans Date] date NULL,
+    [Trans Date Adj] date NULL,
+    [Trans Rec ID] bigint NOT NULL,
+    [Offset Rec ID] bigint NOT NULL,
+    [Invoice] nvarchar(20) NULL,
+    [Payment Status] varchar(36) NULL,
+    [Currency] nvarchar(3) NULL,
+    [Payment Method] nvarchar(10) NULL,
+    [Exch Adj.] numeric(32,6) NOT NULL,
+    [Settle Amount CUR] numeric(32,6) NOT NULL,
+    [Settle Amount GBP] numeric(33,6) NULL,
+    [Non-Subs Amount CUR] numeric(38,6) NULL,
+    [Non-Subs Amount GBP] numeric(38,6) NULL,
+    [Subs Paid CUR Prime] numeric(38,6) NULL,
+    [Subs Paid GBP Prime] numeric(38,6) NULL,
+    [Subs Paid CUR] numeric(38,6) NULL,
+    [Subs Paid GBP] numeric(38,6) NULL
+);
+GO
 -- synapse_ce.apuk_ricsrecord (table)
 IF OBJECT_ID(N'[synapse_ce].[apuk_ricsrecord]') IS NULL
 CREATE TABLE [synapse_ce].[apuk_ricsrecord] (
