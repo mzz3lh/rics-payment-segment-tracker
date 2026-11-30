@@ -1,0 +1,200 @@
+{
+  "meta": {
+    "artefact_type": "test_conditions",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "TCS-MOD-033",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-11-30T12:56:41Z",
+    "status": "approved",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/MP-001.json",
+      "docs/design/DES-001.json"
+    ],
+    "approval": {
+      "approved_by": "Mike (auto-approved)",
+      "approved_at": "2026-11-30T13:03:57Z",
+      "gate": "test_design_review",
+      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+    }
+  },
+  "module_id": "MOD-033",
+  "designed_from": [
+    "docs/specs/SPEC-001.json",
+    "docs/design/MP-001.json",
+    "docs/design/DES-001.json"
+  ],
+  "conditions": [
+    {
+      "id": "TC-033-001",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "happy_path",
+      "description": "The AC-028-01 scenario: the first run of usp_load_brnz_subs_payment lands the 6 synthetic Subs.vwSubsPayments rows (Rec IDs 8001 to 8006) 1:1 and live, sets the audit columns and logs Success with 6 inserted.",
+      "preconditions": "assumes Q-075: Rec ID is unique and a row with a NULL Campaign Year is landed. Empty brnz_subs_payment (faked with its defaults) and etl_run_log. Source: 8001 PA1 2025 123.456789; 8002 PA1 2025 300.000000; 8003 PA2 2025 'Partially Paid' 200.000000; 8004 PA6 2025 -50.000000; 8005 PA8 2025 'Fully Credited' 0.000000 (Settle Amount GBP 300); 8006 PA15 Campaign Year NULL 75.000000. Load called with a fixed @run_id.",
+      "expected": "Exactly 6 rows, each with _is_deleted 0 and _deleted_at NULL, and every landed column equal to the source: e.g. 8001 subs_paid_gbp 123.456789, 8004 -50.000000, 8005 0.000000 'Fully Credited', 8006 contact_no 'PA15', campaign_year NULL, 75.000000. No row has a NULL _loaded_at or _updated_at (values not asserted). etl_run_log holds one row for the run: 'Success', 6 inserted, 0 updated, 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-001 first load lands the six AC-028-01 rows 1:1 live and logs Success with 6 inserted]"
+    },
+    {
+      "id": "TC-033-002",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "idempotency",
+      "description": "A second load on unchanged source, including NULL Campaign Year, Trans Date Adj, Invoice and Payment Status values, changes nothing and logs 0, 0, 0.",
+      "preconditions": "The 6 AC-028-01 rows, with 8005 having NULL Trans Date Adj and Invoice and 8006 NULL Campaign Year and Payment Status. Load run twice under two run_ids.",
+      "expected": "brnz_subs_payment identical in every column (including _loaded_at and _updated_at) before and after the second load; 6 live rows. The second run's etl_run_log row: 'Success', 0 inserted, 0 updated, 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-002 second load on unchanged source changes nothing and logs 0 inserted 0 updated 0 deleted]"
+    },
+    {
+      "id": "TC-033-003",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "boundary",
+      "description": "Subs Paid GBP lands at full source precision and sign (numeric(38,6), no narrowing or rounding), and Rec ID lands as bigint.",
+      "preconditions": "Source rows 8301 12345678901234567890123456789012.123456, 8302 -0.000001, 8303 0.000000, 8304 -99999999999999999999999999999999.999999, and Rec ID 9223372036854775807 with 10.500000.",
+      "expected": "5 live rows with exactly those amounts: 12345678901234567890123456789012.123456, -0.000001, 0.000000, -99999999999999999999999999999999.999999 and 10.500000 on rec_id 9223372036854775807.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-003 extreme amounts and the largest Rec ID land with full precision and sign]"
+    },
+    {
+      "id": "TC-033-004",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "nulls",
+      "description": "A source row whose optional columns are all NULL lands with NULLs; bronze applies no default, so a NULL Subs Paid GBP is not 0 and a NULL Campaign Year is not guessed.",
+      "preconditions": "assumes Q-075: a NULL Campaign Year is landed. Source 8401 PA41 with Campaign Year, Trans Date, Trans Date Adj, Invoice, Payment Status and Subs Paid GBP all NULL; 8402 PA42 2024 'Fully Paid' 40.000000.",
+      "expected": "8401 lands live with campaign_year, trans_date, trans_date_adj, invoice, payment_status and subs_paid_gbp all NULL; 8402 lands with its values. Log: 'Success', 2 inserted, 0 updated, 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-004 null optional source columns land as null and a null Subs Paid GBP is not defaulted to 0]"
+    },
+    {
+      "id": "TC-033-005",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "boundary",
+      "description": "String columns land byte for byte: no trimming, case change or blank-to-NULL. Compared as bytes because the collation ignores case and trailing spaces.",
+      "preconditions": "Source 8501 with Contact No N'pa51 ', Invoice N' inv-8501 ', Payment Status 'fully paid  '; 8502 with Invoice N'' and Payment Status ''.",
+      "expected": "8501 holds exactly the bytes of N'pa51 ', N' inv-8501 ' and 'fully paid  '. 8502 invoice and payment_status are empty strings (DATALENGTH 0, not NULL).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-005 string columns land byte for byte with case spaces and empty strings kept]"
+    },
+    {
+      "id": "TC-033-006",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "happy_path",
+      "description": "A source row whose value changed is updated in place with _updated_at refreshed and _loaded_at kept; an unchanged row is untouched.",
+      "preconditions": "Bronze holds live 8601 (PA2, 200.000000) and 8602 (PA1, 450.000000), both _loaded_at and _updated_at 2020-01-01. Source has 8601 at 250.000000 and 8602 unchanged.",
+      "expected": "8601: subs_paid_gbp 250.000000, _loaded_at 2020-01-01, _updated_at later than 2020-01-01. 8602: 450.000000, _updated_at still 2020-01-01. Both live. Log: 'Success', 0 inserted, 1 updated, 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-006 changed source row is updated in place and only it gets a new _updated_at]"
+    },
+    {
+      "id": "TC-033-007",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "nulls",
+      "description": "Changes to and from NULL count as changes: a Campaign Year that CRM later sets, a Trans Date Adj that becomes NULL and a Subs Paid GBP that gets a value are all landed.",
+      "preconditions": "Bronze holds live 8701 (campaign_year NULL), 8702 (trans_date_adj 2025-01-01), 8703 (subs_paid_gbp NULL). Source: 8701 Campaign Year 2025, 8702 Trans Date Adj NULL, 8703 Subs Paid GBP 30.000000, all else unchanged.",
+      "expected": "8701 campaign_year 2025; 8702 trans_date_adj NULL; 8703 subs_paid_gbp 30.000000; all live. Log: 'Success', 0 inserted, 3 updated, 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-007 a value that becomes null or a null that gets a value is landed as a change]"
+    },
+    {
+      "id": "TC-033-008",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "boundary",
+      "description": "Bronze stays 1:1 with the source: a change only in case or trailing spaces is landed, although the collation treats the values as equal. Compared as bytes.",
+      "preconditions": "Bronze holds live 8801 (payment_status 'Fully Paid') and 8802 (invoice N'INV-8802'). Source: 8801 'FULLY PAID', 8802 N'INV-8802 '.",
+      "expected": "8801 payment_status has the bytes of 'FULLY PAID'; 8802 invoice has the bytes of N'INV-8802 '. Log: 'Success', 0 inserted, 2 updated, 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-008 a case only or trailing space change in the source is landed]"
+    },
+    {
+      "id": "TC-033-009",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "negative",
+      "description": "A landed row no longer in the source is soft-deleted, not physically removed.",
+      "preconditions": "Bronze holds live 8901 (100.000000) and 8902 (PA92, 75.000000). Source holds only 8901, unchanged.",
+      "expected": "8901 live with _deleted_at NULL. 8902 still present with contact_no 'PA92', 75.000000, _is_deleted 1 and _deleted_at set. Log: 'Success', 0 inserted, 0 updated, 1 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-009 a row gone from the source is soft deleted not removed]"
+    },
+    {
+      "id": "TC-033-010",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "duplicates",
+      "description": "A soft-deleted row that the source sends again is restored, not inserted a second time, and takes the source's current values.",
+      "preconditions": "Bronze holds 9001 and 9002 (both 50.000000, _is_deleted 1, _deleted_at 2020-06-01). Source re-sends 9001 unchanged and 9002 at 60.000000. How a restore is counted in the log is not asserted (the design does not say).",
+      "expected": "Exactly one row each: 9001 50.000000 and 9002 60.000000, both _is_deleted 0 and _deleted_at NULL. The run logs 'Success'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-010 a soft deleted row that reappears is restored once and takes the source values]"
+    },
+    {
+      "id": "TC-033-011",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "reconciliation",
+      "description": "RULE-005 row-count check: after a load that inserts, updates and soft-deletes, the live rows equal the source rows in number and in subs_paid_gbp total.",
+      "preconditions": "Bronze holds live 9101 (100.000000) and 9102 (55.000000). Source: 9101 at 110.000000, new 9103 (40.000000) and new 9104 (Campaign Year NULL, -10.000000); 9102 gone.",
+      "expected": "3 live rows (9101, 9103, 9104) = 3 source rows; 4 rows in total with 9102 soft-deleted. Live subs_paid_gbp sums to 140.000000 (110 + 40 - 10), the source total. Log: 'Success', 2 inserted, 1 updated, 1 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-011 live rows reconcile to the source rows and amounts after inserts an update and a soft delete]"
+    },
+    {
+      "id": "TC-033-012",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "duplicates",
+      "description": "Error path. Two source rows with the same Rec ID fail the load: the error reaches the caller, the run is logged Failed and bronze is unchanged, including another row's pending update. No row is skipped.",
+      "preconditions": "assumes Q-075: a repeated Rec ID fails the load (working default; the human count-only check before production is there to find this first). Bronze holds live 9201 (100.000000) and 9203. Source: 9201 changed to 150.000000 and Rec ID 9202 twice (20.000000 and 30.000000). The error number is the design's choice and is not asserted. Run outside the tSQLt transaction.",
+      "expected": "An error is raised to the caller. brnz_subs_payment is identical in every column to before (9201 still 100.000000, no 9202). etl_run_log holds exactly one row for the run, with status 'Failed' and a non-NULL error_message.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-012 a repeated Rec ID fails the load re-raises logs Failed and leaves bronze unchanged]"
+    },
+    {
+      "id": "TC-033-013",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-01",
+      "category": "boundary",
+      "description": "The real brnz_subs_payment has the design's shape: the eight source columns with the source types and the four audit columns, no column narrower than its source, database-default collation, a clustered primary key on rec_id and the Q-037 audit defaults.",
+      "preconditions": "Reads the deployed table, not faked. Assumes Q-037 for the audit column names, types and defaults.",
+      "expected": "Exactly 12 columns: rec_id bigint NOT NULL; contact_no nvarchar(20) NOT NULL; campaign_year int NULL; trans_date date NULL; trans_date_adj date NULL; invoice nvarchar(20) NULL; payment_status varchar(36) NULL; subs_paid_gbp numeric(38,6) NULL; _loaded_at and _updated_at datetime2(3) NOT NULL; _is_deleted bit NOT NULL; _deleted_at datetime2(3) NULL. The 3 string columns use the database collation. Primary key: rec_id only, clustered. Default constraints on exactly _loaded_at, _updated_at and _is_deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD033].[test TC-033-013 brnz_subs_payment has the design columns types keys collation and audit defaults]"
+    }
+  ]
+}
