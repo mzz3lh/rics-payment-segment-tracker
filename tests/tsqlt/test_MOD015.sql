@@ -485,6 +485,9 @@ GO
 CREATE PROCEDURE test_MOD015.[test TC-015-016 the four reports return only their aggregate columns and no contact number]
 AS
 BEGIN
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment';
+    EXEC tSQLt.FakeTable 'Layercake.silv_event_amount';
+
     INSERT INTO Layercake.silv_payment_events (contact_no, campaign_year, invoice_position)
     VALUES (N'7151601', 2025, N'Fully Paid'), (N'7151602', 2025, N'Fully Paid'), (N'7151602', 2026, N'Partially Paid');
 
@@ -535,7 +538,9 @@ BEGIN
                  (2025, 'corporate_share_pct', NULL, 50.0),
                  (2025, 'invoiced_subtotal_gbp_total', NULL, 830.00),
                  (2025, 'subs_amount_gbp_total', NULL, 830.00),
-                 (2025, 'paid_members_by_concession_type', N'No concession', 2)) AS v(campaign_year, measure, category, value);
+                 (2025, 'paid_members_by_concession_type', N'No concession', 2),
+                 (2025, 'paid_amount_gbp_total', NULL, NULL),
+                 (2025, 'paid_amount_gbp_no_event_total', NULL, NULL)) AS v(campaign_year, measure, category, value);
 
     EXEC tSQLt.AssertEqualsTable '#ExpPm', '#Pm';
     EXEC tSQLt.AssertEqualsTable '#ExpInv', '#Inv';
@@ -551,6 +556,9 @@ GO
 CREATE PROCEDURE test_MOD015.[test TC-015-017 running the reports twice returns the same results and changes no table]
 AS
 BEGIN
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment';
+    EXEC tSQLt.FakeTable 'Layercake.silv_event_amount';
+
     INSERT INTO Layercake.silv_payment_events (contact_no, campaign_year, invoice_position)
     VALUES (N'7151701', 2025, N'Partially Paid'), (N'7151702', 2025, N'Fully Paid'), (N'7151702', 2026, N'Partially Paid');
 
@@ -598,10 +606,12 @@ BEGIN
     DECLARE @inv_rows int = (SELECT COUNT(*) FROM #Inv1);
     DECLARE @dd_rows int = (SELECT COUNT(*) FROM #Dd1);
     DECLARE @tot_rows int = (SELECT COUNT(*) FROM #Tot1);
+    DECLARE @paid_rows int = (SELECT COUNT(*) FROM #Tot1 WHERE measure IN ('paid_amount_gbp_total', 'paid_amount_gbp_no_event_total') AND category IS NULL);
     EXEC tSQLt.AssertEquals 4, @pm_rows;
     EXEC tSQLt.AssertEquals 1, @inv_rows;
     EXEC tSQLt.AssertEquals 1, @dd_rows;
-    EXEC tSQLt.AssertEquals 8, @tot_rows;
+    EXEC tSQLt.AssertEquals 10, @tot_rows;
+    EXEC tSQLt.AssertEquals 2, @paid_rows;
     EXEC tSQLt.AssertEqualsTable '#Pm1', '#Pm2';
     EXEC tSQLt.AssertEqualsTable '#Inv1', '#Inv2';
     EXEC tSQLt.AssertEqualsTable '#Dd1', '#Dd2';

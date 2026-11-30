@@ -4,9 +4,9 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-015",
-    "version": 1,
+    "version": 2,
     "produced_by": "tester",
-    "produced_at": "2026-11-12T10:58:45Z",
+    "produced_at": "2026-11-30T15:14:56Z",
     "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
@@ -14,10 +14,10 @@
       "docs/design/DES-001.json"
     ],
     "approval": {
-      "approved_by": "Mike (auto-approved)",
-      "approved_at": "2026-11-12T11:31:48Z",
+      "approved_by": "Claude (PO, on Mike's delegation)",
+      "approved_at": "2026-11-30T15:16:05Z",
       "gate": "test_design_review",
-      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+      "comments": "Reopen check for MOD-035: TC-015-016 gains only the two RULE-191 rows (paid_amount_gbp_total, paid_amount_gbp_no_event_total, category NULL, value NULL) and TC-015-017's totals count goes 8 to 10; requirement IDs and existing expected values unchanged. Accepted extras: both tests fake brnz_subs_payment and silv_event_amount empty, which feed only the new measures, and TC-015-017 asserts the two new rows (@paid_rows = 2)."
     }
   },
   "module_id": "MOD-015",
@@ -229,9 +229,9 @@
       ],
       "acceptance_criterion_id": "AC-014-06",
       "category": "negative",
-      "description": "RULE-066: each of the four reports returns exactly its aggregate columns. INSERT ... EXEC into a table of that shape fails if any other column, such as contact_no, is returned, and the full result is compared. No returned text value is a contact number.",
-      "preconditions": "Assumed column lists as in TC-015-001, TC-015-005, TC-015-007 and TC-015-010. Standard set-up. @as_of_date 2026-03-01. Positions: 7151601 2025 (Corporate method, Corporate payer); 7151602 2025 (DD, Individual) and 2026 Partially Paid (DD). Both have No concession. 2025 Renewals: 7151601 450.00 and 7151602 380.00, both 'Invoiced'.",
-      "expected": "Payment method coverage: (2025, 'Paid position', 2, 2, 100.0), (2025, 'Renewal', 2, 2, 100.0), (2026, 'Paid position', 1, 1, 100.0). Invoiced coverage: (2025, 2, 2, 100.0, 0, 0, 0, 0, 0, 2). Direct Debit share: (2026, 1, 1, 100.0). Totals for 2025: by payment method Corporate 1 and Direct Debit 1; corporate_paid_members 1; corporate_share_pct 50.0; invoiced_subtotal_gbp_total 830.00; subs_amount_gbp_total 830.00; No concession 2. 0 text values equal 7151601 or 7151602.",
+      "description": "RULE-066: each of the four reports returns exactly its aggregate columns. INSERT ... EXEC into a table of that shape fails if any other column, such as contact_no, is returned, and the full result is compared. No returned text value is a contact number. From MOD-035 (RULE-191) the last full year totals also return the measure rows paid_amount_gbp_total and paid_amount_gbp_no_event_total.",
+      "preconditions": "Assumed column lists as in TC-015-001, TC-015-005, TC-015-007 and TC-015-010. Standard set-up. @as_of_date 2026-03-01. Positions: 7151601 2025 (Corporate method, Corporate payer); 7151602 2025 (DD, Individual) and 2026 Partially Paid (DD). Both have No concession. 2025 Renewals: 7151601 450.00 and 7151602 380.00, both 'Invoiced', paid_amount_gbp not set (NULL). Layercake.brnz_subs_payment and Layercake.silv_event_amount (read by the MOD-035 measures through vw_silv_contact_year_paid_amount) are faked empty, so there are no payment rows.",
+      "expected": "Payment method coverage: (2025, 'Paid position', 2, 2, 100.0), (2025, 'Renewal', 2, 2, 100.0), (2026, 'Paid position', 1, 1, 100.0). Invoiced coverage: (2025, 2, 2, 100.0, 0, 0, 0, 0, 0, 2). Direct Debit share: (2026, 1, 1, 100.0). Totals for 2025: by payment method Corporate 1 and Direct Debit 1; corporate_paid_members 1; corporate_share_pct 50.0; invoiced_subtotal_gbp_total 830.00; subs_amount_gbp_total 830.00; No concession 2; paid_amount_gbp_total NULL and paid_amount_gbp_no_event_total NULL, both category NULL. 0 text values equal 7151601 or 7151602.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD015].[test TC-015-016 the four reports return only their aggregate columns and no contact number]"
     },
@@ -242,9 +242,9 @@
       ],
       "acceptance_criterion_id": "AC-014-01",
       "category": "idempotency",
-      "description": "ADR-003: the reports are read-only. Running each of the four twice on the same data gives the same results, and the tables they read are unchanged afterwards.",
-      "preconditions": "Assumed interface and standard set-up as in TC-015-001. @as_of_date 2026-03-01. Positions: 7151701 2025 Partially Paid (DD); 7151702 2025 (Corporate, Retired) and 2026 Partially Paid (DD). Events: 2025 Renewals 7151701 450.00 'Invoiced' and 7151702 0.00 'Full Concession'; 2026 Lapse 7151701. Snapshots of silv_payment_events, silv_member_year_attributes and silv_membership_events are taken before the runs and after them.",
-      "expected": "Row counts 4 (payment method coverage), 1 (invoiced coverage), 1 (Direct Debit share) and 8 (totals). Each report's second run equals its first. All three source tables are identical before and after.",
+      "description": "ADR-003: the reports are read-only. Running each of the four twice on the same data gives the same results, and the tables they read are unchanged afterwards. From MOD-035 (RULE-191) the last full year totals include the measure rows paid_amount_gbp_total and paid_amount_gbp_no_event_total.",
+      "preconditions": "Assumed interface and standard set-up as in TC-015-001. @as_of_date 2026-03-01. Positions: 7151701 2025 Partially Paid (DD); 7151702 2025 (Corporate, Retired) and 2026 Partially Paid (DD). Events: 2025 Renewals 7151701 450.00 'Invoiced' and 7151702 0.00 'Full Concession'; 2026 Lapse 7151701. Layercake.brnz_subs_payment and Layercake.silv_event_amount are faked empty. Snapshots of silv_payment_events, silv_member_year_attributes and silv_membership_events are taken before the runs and after them.",
+      "expected": "Row counts 4 (payment method coverage), 1 (invoiced coverage), 1 (Direct Debit share) and 10 (totals), 2 of which are paid_amount_gbp_total and paid_amount_gbp_no_event_total with category NULL. Each report's second run equals its first. All three source tables are identical before and after.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD015].[test TC-015-017 running the reports twice returns the same results and changes no table]"
     }

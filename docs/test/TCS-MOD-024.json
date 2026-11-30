@@ -4,9 +4,9 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-024",
-    "version": 3,
+    "version": 4,
     "produced_by": "tester",
-    "produced_at": "2026-11-25T09:46:58Z",
+    "produced_at": "2026-11-30T15:21:13Z",
     "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
@@ -14,10 +14,10 @@
       "docs/design/DES-001.json"
     ],
     "approval": {
-      "approved_by": "Mike (auto-approved)",
-      "approved_at": "2026-11-25T09:47:21Z",
+      "approved_by": "Claude (PO, on Mike's delegation)",
+      "approved_at": "2026-11-30T15:22:30Z",
       "gate": "test_design_review",
-      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+      "comments": "Reopen check for MOD-035: TC-024-022 and TC-024-024 gain only the bronze/brnz_subs_payment step and its counts (19 rows), with Subs.vwSubsPayments and brnz_subs_payment faked empty and assertions confined to that step ((0,0,0) row counts; one payment step); REQ-028 added, none removed. Noted: a redundant second --[@tSQLt:NoTransaction](DEFAULT) line above TC-024-024, harmless, as in existing passing suites (test_MOD004, test_MOD023, test_MOD028)."
     }
   },
   "module_id": "MOD-024",
@@ -304,13 +304,14 @@
     {
       "id": "TC-024-022",
       "requirement_ids": [
-        "REQ-022"
+        "REQ-022",
+        "REQ-028"
       ],
       "acceptance_criterion_id": "AC-022-12",
       "category": "happy_path",
-      "description": "RULE-132: bronze holds rows from an earlier load and the source now holds the 17-row set. With no manual step first, one usp_run_payment_segments call ends 'Success' on its own row, on the corporate subscription load and on every later step, and bronze holds the 8 AC-022-01 rows.",
-      "preconditions": "assumes Q-027: the Active/Active copy is the one with both statuses 'Active'. Full-run SetUp as TC-024-017 (the 14 loads that do not read the table are stand-ins that log 'Success'). Earlier bronze rows: C2201 ('SCH-020', 'Scheme Twenty', 2025, Active, Active), C2203 (same scheme, Inactive, Active) and C2290 (same scheme, Active, Active; not in the source). One call with a fixed run_id and @as_of_date 2025-06-15.",
-      "expected": "Under the run_id, etl_run_log holds exactly 18 rows, all 'Success': run/usp_run_payment_segments; bronze/brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession; silver/silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type; gold/dim_payment_method, dim_payer_type, dim_currency, dim_concession_type; silver/silv_member_year_attributes, silv_event_amount, silv_data_anomaly_segment, silv_data_anomaly_invoice, silv_membership_events_segments; gold/fact_membership_events_segments. The corporate subscription row has 6 inserted, 1 updated, 1 deleted. Bronze: C2201, C2202, C2208 live Active/Active; C2203 to C2207 live Inactive/Inactive; all 'SCH-020', 'Scheme Twenty', 2025; C2290 _is_deleted 1.",
+      "description": "RULE-132: bronze holds rows from an earlier load and the source now holds the 17-row set. With no manual step first, one usp_run_payment_segments call ends 'Success' on its own row, on the corporate subscription load and on every later step, and bronze holds the 8 AC-022-01 rows. Since MOD-035 (RULE-183) the run also logs the bronze payment load usp_load_brnz_subs_payment.",
+      "preconditions": "assumes Q-027: the Active/Active copy is the one with both statuses 'Active'. Full-run SetUp as TC-024-017 (the 14 loads that do not read the table are stand-ins that log 'Success'). MOD-035: Subs.vwSubsPayments and Layercake.brnz_subs_payment (with its defaults) are faked empty in the test, so the payment load lands no rows. Earlier bronze rows: C2201 ('SCH-020', 'Scheme Twenty', 2025, Active, Active), C2203 (same scheme, Inactive, Active) and C2290 (same scheme, Active, Active; not in the source). One call with a fixed run_id and @as_of_date 2025-06-15.",
+      "expected": "Under the run_id, etl_run_log holds exactly 19 rows, all 'Success': run/usp_run_payment_segments; bronze/brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession, brnz_subs_payment; silver/silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type; gold/dim_payment_method, dim_payer_type, dim_currency, dim_concession_type; silver/silv_member_year_attributes, silv_event_amount, silv_data_anomaly_segment, silv_data_anomaly_invoice, silv_membership_events_segments; gold/fact_membership_events_segments. The corporate subscription row has 6 inserted, 1 updated, 1 deleted; the brnz_subs_payment row has 0, 0, 0. Bronze: C2201, C2202, C2208 live Active/Active; C2203 to C2207 live Inactive/Inactive; all 'SCH-020', 'Scheme Twenty', 2025; C2290 _is_deleted 1.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD024].[test TC-024-022 one segment run over earlier bronze rows ends Success on every step and lands the 8 rows]"
     },
@@ -330,13 +331,14 @@
     {
       "id": "TC-024-024",
       "requirement_ids": [
-        "REQ-022"
+        "REQ-022",
+        "REQ-028"
       ],
       "acceptance_criterion_id": "AC-022-13",
       "category": "negative",
-      "description": "AC-022-13, database part (RULE-130, RULE-132, RULE-133): the two behaviours the known limitations and runbook must describe. A row with a missing key still stops the run, and the next segment run after the source is corrected recovers with no manual cleanup, while repeated keys no longer stop it. The wording of docs/handover/06-known-limitations.md and docs/handover/04-runbook.md is MOD-024's documentation update and is checked at the documentation review, as ASM-009 sets for document ACs.",
-      "preconditions": "assumes Q-002, Q-027 for C2202's Corporate payer type. Runs outside the tSQLt transaction. Full-run SetUp as TC-024-017 (stand-ins for the 14 loads that do not read the table). Bronze holds C2201 ('SCH-020', 'Scheme Twenty', 2025, Active, Active). Source: the 17 standard rows plus (C2209, NULL Scheme No, 2025, Active, Active). Run 1 with @as_of_date 2025-06-15. Then the C2209 row is deleted and run 2 is made with another run_id.",
-      "expected": "Run 1: error 515 reaches the caller. Its only rows not 'Success' are usp_run_payment_segments 'Failed' and brnz_corporate_subscription 'Failed'. No silver or gold step is logged, and bronze equals its snapshot. Run 2: 18 rows, all 'Success'; 8 live bronze rows; attributes C2202 2025 payer type 2 'SCH-020' and C2203 2025 payer type 1 NULL.",
+      "description": "AC-022-13, database part (RULE-130, RULE-132, RULE-133): the two behaviours the known limitations and runbook must describe. A row with a missing key still stops the run, and the next segment run after the source is corrected recovers with no manual cleanup, while repeated keys no longer stop it. Since MOD-035 (RULE-183) the recovering run also logs the bronze payment load. The wording of docs/handover/06-known-limitations.md and docs/handover/04-runbook.md is MOD-024's documentation update and is checked at the documentation review, as ASM-009 sets for document ACs.",
+      "preconditions": "assumes Q-002, Q-027 for C2202's Corporate payer type. Runs outside the tSQLt transaction. Full-run SetUp as TC-024-017 (stand-ins for the 14 loads that do not read the table). MOD-035: Subs.vwSubsPayments and Layercake.brnz_subs_payment (with its defaults) are faked empty in the test; the order of the payment load among the bronze loads is not asserted. Bronze holds C2201 ('SCH-020', 'Scheme Twenty', 2025, Active, Active). Source: the 17 standard rows plus (C2209, NULL Scheme No, 2025, Active, Active). Run 1 with @as_of_date 2025-06-15. Then the C2209 row is deleted and run 2 is made with another run_id.",
+      "expected": "Run 1: error 515 reaches the caller. Its only rows not 'Success' are usp_run_payment_segments 'Failed' and brnz_corporate_subscription 'Failed'. No silver or gold step is logged, and bronze equals its snapshot. Run 2: 19 rows, all 'Success', one of them bronze/brnz_subs_payment; 8 live bronze rows; attributes C2202 2025 payer type 2 'SCH-020' and C2203 2025 payer type 1 NULL.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD024].[test TC-024-024 after a missing key stops the run one more segment run recovers with no cleanup]"
     }

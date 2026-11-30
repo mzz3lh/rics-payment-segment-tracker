@@ -155,6 +155,10 @@ GO
 CREATE PROCEDURE test_MOD023.[test TC-023-001 one daily run logs every segment load as Success under the daily run id]
 AS
 BEGIN
+    -- MOD-035 (RULE-183): the segment run also lands Subs.vwSubsPayments; both faked empty.
+    EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+
     EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_silv_daily_count',
         @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''silver'', ''daily_count_stub'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'';';
     EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_fact_daily_member_count_detail',
@@ -176,6 +180,7 @@ BEGIN
         ('bronze', 'brnz_subs_invoice_line', 'Success', 1),
         ('bronze', 'brnz_corporate_subscription', 'Success', 1),
         ('bronze', 'brnz_concession', 'Success', 1),
+        ('bronze', 'brnz_subs_payment', 'Success', 1),
         ('silver', 'silv_ref_invoice_line_type', 'Success', 1),
         ('silver', 'silv_ref_currency', 'Success', 1),
         ('silver', 'silv_ref_concession_type', 'Success', 1),
@@ -689,6 +694,10 @@ GO
 CREATE PROCEDURE test_MOD023.[test TC-023-009 a segment-only rerun after the daily run logs Success and 0 0 0 for every load]
 AS
 BEGIN
+    -- MOD-035 (RULE-183): the segment run also lands Subs.vwSubsPayments; both faked empty.
+    EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+
     EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_silv_daily_count',
         @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''silver'', ''daily_count_stub'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'';';
     EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_fact_daily_member_count_detail',
@@ -707,6 +716,7 @@ BEGIN
         ('bronze', 'brnz_subs_invoice_line', 'Success', 0, 0, 0),
         ('bronze', 'brnz_corporate_subscription', 'Success', 0, 0, 0),
         ('bronze', 'brnz_concession', 'Success', 0, 0, 0),
+        ('bronze', 'brnz_subs_payment', 'Success', 0, 0, 0),
         ('silver', 'silv_ref_invoice_line_type', 'Success', 0, 0, 0),
         ('silver', 'silv_ref_currency', 'Success', 0, 0, 0),
         ('silver', 'silv_ref_concession_type', 'Success', 0, 0, 0),
@@ -734,6 +744,10 @@ GO
 CREATE PROCEDURE test_MOD023.[test TC-023-010 a second daily run on unchanged data changes no segment row]
 AS
 BEGIN
+    -- MOD-035 (RULE-183): the segment run also lands Subs.vwSubsPayments; both faked empty.
+    EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+
     EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_silv_daily_count',
         @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''silver'', ''daily_count_stub'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'';';
     EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_fact_daily_member_count_detail',
@@ -773,6 +787,7 @@ BEGIN
         ('bronze', 'brnz_subs_invoice_line', 'Success', 0, 0, 0),
         ('bronze', 'brnz_corporate_subscription', 'Success', 0, 0, 0),
         ('bronze', 'brnz_concession', 'Success', 0, 0, 0),
+        ('bronze', 'brnz_subs_payment', 'Success', 0, 0, 0),
         ('silver', 'silv_ref_invoice_line_type', 'Success', 0, 0, 0),
         ('silver', 'silv_ref_currency', 'Success', 0, 0, 0),
         ('silver', 'silv_ref_concession_type', 'Success', 0, 0, 0),
