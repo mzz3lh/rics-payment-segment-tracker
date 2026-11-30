@@ -7,17 +7,17 @@
     "version": 1,
     "produced_by": "tester",
     "produced_at": "2026-11-12T10:58:45Z",
-    "status": "approved",
+    "status": "rejected",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
       "docs/design/DES-001.json"
     ],
     "approval": {
-      "approved_by": "Mike (auto-approved)",
-      "approved_at": "2026-11-12T11:31:48Z",
+      "approved_by": "Claude (PO, on Mike's delegation)",
+      "approved_at": "2026-11-30T15:13:26Z",
       "gate": "test_design_review",
-      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+      "comments": "Reopened for MOD-035: TC-015-016, TC-015-017: add only the measure rows paid_amount_gbp_total and paid_amount_gbp_no_event_total (category NULL) that RULE-191 adds to usp_report_last_full_year_totals. TC-016-005, TC-016-006, TC-023-001, TC-023-009, TC-023-010, TC-024-022, TC-024-024, TC-025-015, TC-025-016: add only the bronze/brnz_subs_payment step that RULE-183 adds to usp_run_payment_segments, with its counts (one more logged step). Keep the requirement IDs; change no other condition, test or expected result."
     }
   },
   "module_id": "MOD-015",
