@@ -1,0 +1,192 @@
+{
+  "meta": {
+    "artefact_type": "test_conditions",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "TCS-MOD-035",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-11-30T14:41:30Z",
+    "status": "approved",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/MP-001.json",
+      "docs/design/DES-001.json"
+    ],
+    "approval": {
+      "approved_by": "Mike (auto-approved)",
+      "approved_at": "2026-11-30T14:54:34Z",
+      "gate": "test_design_review",
+      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+    }
+  },
+  "module_id": "MOD-035",
+  "designed_from": [
+    "docs/specs/SPEC-001.json",
+    "docs/design/MP-001.json",
+    "docs/design/DES-001.json"
+  ],
+  "conditions": [
+    {
+      "id": "TC-035-001",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-014"
+      ],
+      "acceptance_criterion_id": "AC-028-15",
+      "category": "happy_path",
+      "description": "AC-028-15, RULE-191: usp_report_last_full_year_totals @as_of_date 2026-06-15 (last full Campaign Year 2025) returns the two new measure rows 'paid_amount_gbp_total' and 'paid_amount_gbp_no_event_total' with category NULL, and every measure it returned before, with the same values, in the same four-column result set.",
+      "preconditions": "Q-071 answered by ASM-017. Common SetUp (every test): every table the report, the segment run, the daily count and the gold daily fact read or write is faked. That includes etl_run_log and etl_progress_log with identity and defaults, the five external sources and the six bronze tables with their defaults. Seeds: payment methods 0 Unknown, -1, -2, 1 Direct Debit, 2 Card, 5 Corporate; payer types 0, -1, -2, 1 Individual, 2 Corporate; concession types 0 Unknown, -1, -2, 1 No concession; Campaign Years 2020 to 2060 (1 Oct to 30 Sep). usp_load_bronze, usp_load_silver and usp_load_gold are spied. Report set: paid positions PB1, PB2 and PB3 in 2025. Attributes: PB1 (Direct Debit, Individual, No concession) and PB2 (Corporate, Corporate, No concession); PB3 has no attributes row, so it is 0 Unknown. silv_membership_events: PB1 Renewal CY2025 (invoiced and subs 450.00, paid 450.00); PB2 Readmission CY2025 (300.00, paid 280.00); PB1 Lapse CY2025 (all NULL); PB4 Renewal CY2024 (100.00, paid 40.00). silv_event_amount: PB1 and PB2 with amount year 2025, PB4 with 2024. brnz_subs_payment: PB1 2025 450.00; PB2 2025 300.00 and -20.00; PB3 2025 150.00 and 100.00 (live) and 999.00 (soft-deleted); PB4 NULL year 75.00; PB4 2024 40.00. The real vw_silv_contact_year_paid_amount reads the faked bronze. The result is captured with INSERT ... EXEC into a four-column table.",
+      "expected": "Exactly 11 rows, all campaign_year 2025: paid_members_by_payment_method Corporate 1, Direct Debit 1, Unknown 1; corporate_paid_members 1; corporate_share_pct 33.3; invoiced_subtotal_gbp_total 750.00; subs_amount_gbp_total 750.00; paid_members_by_concession_type No concession 2, Unknown 1; paid_amount_gbp_total 730.00 (450 + 280); paid_amount_gbp_no_event_total 250.00 (PB3 150 + 100). The single measures have category NULL.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-001 the last full year totals add the paid total and the paid on no event total and keep every earlier measure]"
+    },
+    {
+      "id": "TC-035-002",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-014"
+      ],
+      "acceptance_criterion_id": "AC-028-15",
+      "category": "reconciliation",
+      "description": "AC-028-15: the total paid amount plus the paid amount on no event equals the sum of subs_paid_gbp over the live brnz_subs_payment rows with campaign_year 2025. The NULL-year row, the 2024 row and a soft-deleted 2025 row add nothing.",
+      "preconditions": "Common SetUp (TC-035-001) and the report set of TC-035-001. The set has no Join whose amount Campaign Year differs from its own year, as AC-028-15 requires.",
+      "expected": "Exactly 2 paid measure rows with campaign_year 2025 and category NULL. Their values sum to 980.00 (450 + 300 - 20 + 150 + 100). That leaves out the NULL-year 75.00, the 2024 40.00 and the soft-deleted 999.00.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-002 the paid total plus the paid on no event total equal the live 2025 payment rows]"
+    },
+    {
+      "id": "TC-035-003",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-014"
+      ],
+      "acceptance_criterion_id": "AC-028-15",
+      "category": "boundary",
+      "description": "RULE-191 and DES-001 usp_report_last_full_year_totals: the total paid amount groups Join, Renewal and Readmission events by their own campaign_year. The paid amount on no event counts the contact-years that have no silv_event_amount row (Join, Renewal or Readmission) with that amount Campaign Year. So a Join whose own year is 2024 and whose amount year is 2025 is in neither 2025 measure, and a contact-year with only a Lapse counts as no event.",
+      "preconditions": "Common SetUp (TC-035-001). PJ: a Join with own year 2024 and paid 200.00, whose silv_event_amount row has amount_campaign_year 2025, and a 2025 payment row of 200.00. PL: only a 2025 Lapse (no silv_event_amount row) and a 2025 payment row of 30.00. PR: a 2025 Renewal with paid 100.00 and a 2025 payment row of 100.00. @as_of_date 2026-06-15. This is the case ASM-017 says AC-028-15's data avoids. The behaviour is the one RULE-191 and DES-001 state.",
+      "expected": "paid_amount_gbp_total 100.00 (PR only; PJ's Join is in CY2024). paid_amount_gbp_no_event_total 30.00 (PL only; PJ's 2025 payments are carried by its Join). Both have campaign_year 2025 and category NULL.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-003 paid total by event own year and no event total by amount year so a Lapse only year counts as no event]"
+    },
+    {
+      "id": "TC-035-004",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-014"
+      ],
+      "acceptance_criterion_id": "AC-028-16",
+      "category": "nulls",
+      "description": "AC-028-16: on the AC-028-15 set without PB3's payment rows, the paid-on-no-event row is still returned, with value NULL, and the total paid amount is 730.00. The result set keeps its four columns (campaign_year, measure, category, value) and no contact-level column, and every other measure is unchanged.",
+      "preconditions": "Common SetUp (TC-035-001) and the report set of TC-035-001, with PB3's three brnz_subs_payment rows deleted. PB3 keeps its paid position. The result is captured with INSERT ... EXEC into a table of exactly those four columns, which fails if the procedure returns a fifth column.",
+      "expected": "The same 11 rows as TC-035-001, except that paid_amount_gbp_no_event_total has value NULL (category NULL). paid_amount_gbp_total is 730.00.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-004 with no contact year left without an event the paid on no event row is returned NULL]"
+    },
+    {
+      "id": "TC-035-005",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-17",
+      "category": "happy_path",
+      "description": "AC-028-17 (first part), RULE-183: one call of usp_run_daily_load, with no separate call of usp_run_payment_segments, lands Subs.vwSubsPayments in brnz_subs_payment under the daily run's run_id. PA1's Renewal then carries paid_amount_gbp 450.00 in silver and gold, so the payments are landed before the event amounts read them.",
+      "preconditions": "Common SetUp (TC-035-001). Run set: Renewals 101 RN:PA1:2025 (2024-10-15) and 102 RN:PA2:2025 (2024-10-20) in silver and gold, with segment columns 0 / NULL; paid positions and live brnz_subs_status rows for PA1 and PA2 in 2025 (inv_total_amount 450.00). Subs.vwSubsPayments: 8101 PA1 2025 300.00, 8102 PA1 2025 150.00, 8103 PA2 2025 200.00. Open election ranges, profiles and a two-date spine (2024-10-15, 2025-03-31) are set up for the daily count. usp_load_silv_daily_count and usp_load_fact_daily_member_count_detail are spied: they are not this condition's subject (TC-035-007 runs them). The usp_run_daily_load definition is unchanged by MOD-035.",
+      "expected": "Exactly one bronze/brnz_subs_payment row is logged: 'Success', rows_inserted 3, under the run_id of the run/usp_run_daily_load row. brnz_subs_payment holds live rows 8101 PA1 2025 300.000000, 8102 PA1 2025 150.000000 and 8103 PA2 2025 200.000000. silv_membership_events and fact_membership_events each hold paid_amount_gbp 101 = 450.00 and 102 = 200.00.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-005 one daily run lands the payments under its run id and leaves PA1 Renewal with paid 450 in silver and gold]"
+    },
+    {
+      "id": "TC-035-006",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-17",
+      "category": "idempotency",
+      "description": "AC-028-17 (second part): a second usp_run_daily_load on unchanged data logs 0 inserted, 0 updated and 0 deleted for brnz_subs_payment, and changes no row of brnz_subs_payment, silv_membership_events or fact_membership_events.",
+      "preconditions": "Common SetUp and run set (TC-035-005), with the daily count and the gold daily fact spied as in TC-035-005. usp_run_daily_load twice. Whole-table snapshots of the three tables are taken after the first call.",
+      "expected": "The second run's bronze/brnz_subs_payment row: 'Success', 0, 0, 0. All three tables equal their snapshots in every column, including _loaded_at and _updated_at.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-006 a second daily run on unchanged payments logs 0 0 0 for brnz_subs_payment and changes no payment or event row]"
+    },
+    {
+      "id": "TC-035-007",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-17",
+      "category": "negative",
+      "description": "AC-028-17 (third part), RULE-188: after two daily runs, PA2's payment row changes from 200.00 to 250.00 and usp_run_daily_load runs again, with the real daily count and gold daily fact. The new amount reaches PA2's Renewal. The run writes no adjustment row and changes no row of silv_daily_count_detail, silv_daily_count or fact_daily_member_count_detail, because paid_amount_gbp is not a daily count input.",
+      "preconditions": "Common SetUp and run set (TC-035-005). Nothing is spied apart from the Phase 1 orchestrators, so the real usp_load_silv_daily_count and usp_load_fact_daily_member_count_detail run, on faked daily count tables, snapshots, adjustment history and loaded marks. usp_run_daily_load twice, then whole-table snapshots of the three daily tables (the fact with id). Then Rec ID 8103 is set to 250.000000 and usp_run_daily_load runs a third time. Run 3's run_id is taken from its run/usp_run_daily_load row.",
+      "expected": "Run 3's run/usp_run_daily_load, silver/silv_daily_count and gold/fact_daily_member_count_detail rows are 'Success'. PA2's Renewal (102) has paid_amount_gbp 250.00 in silver and in gold. 0 silv_daily_count_adjustment rows carry run 3's run_id. silv_daily_count_detail, silv_daily_count and fact_daily_member_count_detail equal their snapshots in every column. The daily count is not empty: silv_daily_count active_count is 2 on 2024-10-15 and 2 on 2025-03-31.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-007 a paid change reaches the events and the next daily run writes no adjustment and changes no daily row]"
+    },
+    {
+      "id": "TC-035-008",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-17",
+      "category": "negative",
+      "description": "Error path, RULE-183 and RULE-125 (DES-001 usp_run_payment_segments): with the payment load inside the segment run, a repeated Rec ID fails usp_load_brnz_subs_payment and so fails the daily run. The error reaches the caller, the segment run and the daily run end 'Failed', and no later segment load, daily count or gold daily fact runs.",
+      "preconditions": "Q-075 is answered: Rec ID is unique in production, and the design keeps the working default that a repeated Rec ID fails the load. Runs outside the tSQLt transaction. Common SetUp and run set (TC-035-005), plus a second Subs.vwSubsPayments row with Rec ID 8101 (PA1 2025 50.00). The daily count and gold daily fact are spied with stand-ins that log silver/daily_count_stub and gold/daily_fact_stub. One call of usp_run_daily_load. The error number is the design's choice and is not asserted (as TC-033-012). Which other bronze loads ran before the payment load is not asserted, because order within the bronze group is not part of the contract.",
+      "expected": "An error reaches the caller. Under the run's run_id: run/usp_run_daily_load 'Failed', run/usp_run_payment_segments 'Failed' and bronze/brnz_subs_payment 'Failed', each with an error_message. There are no rows for silv_member_year_attributes, silv_event_amount, the two anomaly loads, silv_membership_events_segments, fact_membership_events_segments, daily_count_stub or daily_fact_stub. brnz_subs_payment is empty, and no event in silver or gold has a non-NULL paid_amount_gbp.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-008 a repeated Rec ID fails the daily run which re raises and runs no later segment load or daily count]"
+    },
+    {
+      "id": "TC-035-009",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-17",
+      "category": "happy_path",
+      "description": "RULE-183, DES-001 usp_run_payment_segments: called on its own, with its unchanged parameters, for a segment-only run, the procedure runs usp_load_brnz_subs_payment and each of the other 17 loads once, all under the given run_id. The event amounts then carry the landed payments.",
+      "preconditions": "Common SetUp and run set (TC-035-005). usp_run_payment_segments @run_id = E0000000-0000-0000-0000-000000000035, @as_of_date = 2026-06-15. The earlier merged conditions that list the segment run's loads (for example TC-023-001, TC-023-009, TC-023-010 and TC-025-016) gain the new load through their own reopening, as MP-001 MOD-035 says, not in this suite.",
+      "expected": "Under the run_id, exactly these (layer, step_name), once each and 'Success': run/usp_run_payment_segments; bronze/brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession, brnz_subs_payment; silver/silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type; gold/dim_payment_method, dim_payer_type, dim_currency, dim_concession_type; silver/silv_member_year_attributes, silv_event_amount, silv_data_anomaly_segment, silv_data_anomaly_invoice, silv_membership_events_segments; gold/fact_membership_events_segments. No row under any other run_id. Silver and gold paid_amount_gbp: 101 = 450.00, 102 = 200.00.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-009 the segment run on its own runs the payment load with its other loads under one run id]"
+    },
+    {
+      "id": "TC-035-010",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-17",
+      "category": "idempotency",
+      "description": "RULE-126 with RULE-183: a segment-only rerun on unchanged data logs 'Success' with 0 inserted, 0 updated and 0 deleted for every one of its 18 loads, including the payment load.",
+      "preconditions": "Common SetUp and run set (TC-035-005). usp_run_payment_segments twice, with new run_ids and @as_of_date 2026-06-15 both times.",
+      "expected": "Under the rerun's run_id, exactly 19 rows: run/usp_run_payment_segments 'Success' with NULL counts, and the 18 load rows of TC-035-009, each 'Success' with 0, 0, 0.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-010 a segment only rerun on unchanged data logs Success and 0 0 0 for every load including the payment load]"
+    },
+    {
+      "id": "TC-035-011",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-17",
+      "category": "happy_path",
+      "description": "RULE-189 through the run: a later payment that arrives in the source is landed by the next segment run, with no manual step, and restates PA1's paid amount in place on the same event (same event_id and event_nk), with no new event.",
+      "preconditions": "Q-073 answered by ASM-017. Common SetUp and run set (TC-035-005). usp_run_payment_segments (@as_of_date 2026-06-15). Then Subs.vwSubsPayments gains 8104 PA1 2025 50.00, and usp_run_payment_segments runs again with a new run_id.",
+      "expected": "The rerun's bronze/brnz_subs_payment row: 'Success', 1 inserted, 0 updated, 0 deleted. silv_membership_events is exactly (101, RN:PA1:2025, 500.00) and (102, RN:PA2:2025, 200.00). fact_membership_events is exactly 101 = 500.00 and 102 = 200.00.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-011 a later payment restates the same event in place on the next segment run with no manual step]"
+    },
+    {
+      "id": "TC-035-012",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-015"
+      ],
+      "acceptance_criterion_id": "AC-028-18",
+      "category": "happy_path",
+      "description": "AC-028-18, database part (RULE-187, RULE-192): after a segment run, a contact-year with payments but no Join, Renewal or Readmission event, and a payment row with no Campaign Year, are carried by no event. Only the first shows in the paid-on-no-event total. These are the known limitations the handover pack must state.",
+      "preconditions": "Q-071 is answered by ASM-017. Q-075 is closed: Rec ID is unique, and a NULL-year row is landed and carried by no event. As ASM-009 sets for document ACs, the text of docs/handover/03-data-lineage.md, 04-runbook.md (including the Q-075 count-only check as a human step before production) and 06-known-limitations.md is MOD-035's documentation update and is checked at the documentation review. This condition covers the database facts the documents describe. Common SetUp and run set (TC-035-005), plus a PA15 Renewal 103 RN:PA15:2025 in silver and gold, and source rows 8201 PA14 2025 250.00 (PA14 has no event) and 8202 PA15 with Campaign Year NULL, 75.00. usp_run_payment_segments @as_of_date 2026-06-15, then usp_report_last_full_year_totals @as_of_date 2026-06-15.",
+      "expected": "Silver and gold paid_amount_gbp: 101 = 450.00, 102 = 200.00, 103 = NULL. No event carries 250.00 or 75.00. Report: paid_amount_gbp_total 650.00 and paid_amount_gbp_no_event_total 250.00, both campaign_year 2025 with category NULL. Their sum, 900.00, is the live 2025 rows; the NULL-year 75.00 is in neither.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD035].[test TC-035-012 payments with no event or no Campaign Year go on no event and only the first is in the no event total]"
+    }
+  ]
+}
