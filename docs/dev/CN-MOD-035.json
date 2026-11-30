@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "artefact_type": "change_note",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "CN-MOD-035",
+    "version": 2,
+    "produced_by": "developer",
+    "produced_at": "2026-11-30T15:40:48Z",
+    "status": "for_review",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/DES-001.json",
+      "docs/design/MP-001.json",
+      "docs/test/TCS-MOD-035.json",
+      "tests/tsqlt/test_MOD035.sql"
+    ]
+  },
+  "module_id": "MOD-035",
+  "branch": "agent/developer/MOD-035-paid-amount-totals-daily-run-and-handove",
+  "commit": "3cb00b9c2956729b9c34f01f05147a1ab1b705aa",
+  "requirement_ids": [
+    "REQ-028",
+    "REQ-014",
+    "REQ-015"
+  ],
+  "objects_changed": [
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_report_last_full_year_totals.sql",
+      "object": "Layercake.usp_report_last_full_year_totals",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-014",
+        "REQ-028"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_run_payment_segments.sql",
+      "object": "Layercake.usp_run_payment_segments",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-028"
+      ]
+    }
+  ],
+  "unit_tests": [
+    "[test_MOD035_dev].[test a failing payment load fails the run re raises and calls no later load]",
+    "[test_MOD035_dev].[test a no event contact year netting to zero gives 0 and a negative one reduces the no event total]",
+    "[test_MOD035_dev].[test a paid no event total too large for decimal 19 4 raises 8115 instead of a wrong value]",
+    "[test_MOD035_dev].[test the run calls the payment load after the other bronze loads and before the silver lists under its run id]",
+    "[test_MOD035_dev].[test with no payments and no events both paid measures are returned NULL]"
+  ],
+  "migrations": [
+    {
+      "id": "MIG-0037",
+      "up_script": "src/sql/deploy/MIG-0037_MOD-035_paid-amount-totals-daily-run-and-handove.up.sql",
+      "down_script": "src/sql/deploy/MIG-0037_MOD-035_paid-amount-totals-daily-run-and-handove.down.sql",
+      "rollback_test": {
+        "commit": "3cb00b9c2956729b9c34f01f05147a1ab1b705aa",
+        "run_at": "2026-11-30T15:40:40.826346+00:00",
+        "result": "pass",
+        "steps": [
+          {
+            "step": "up applies and records 'up'",
+            "ok": true
+          },
+          {
+            "step": "second up changes nothing",
+            "ok": true
+          },
+          {
+            "step": "down restores the pre-migration schema",
+            "ok": true
+          },
+          {
+            "step": "down records 'down'",
+            "ok": true
+          },
+          {
+            "step": "second down changes nothing",
+            "ok": true
+          },
+          {
+            "step": "re-apply after rollback matches first apply",
+            "ok": true
+          }
+        ],
+        "database": "RPST_Dev"
+      }
+    }
+  ],
+  "notes": "Rework for DR-MOD-035-2. Module objects unchanged; only the earlier Developer unit tests named in the defects' regression_tests were amended (write_earlier_unit_tests), as far as MOD-035's change needs. DEF-023 (test_MOD015_dev): the two last-full-year-totals tests expected the measure list from before MOD-035. Their expected tables now add 'paid_amount_gbp_total' and 'paid_amount_gbp_no_event_total' (category NULL, value NULL), per RULE-191. SetUp now also fakes Layercake.brnz_subs_payment and Layercake.silv_event_amount empty, so the two paid measures don't read dev data. DEF-024 (test_MOD016_dev): the run now also logs bronze/brnz_subs_payment (RULE-183), so the expected counts go from 18 to 19 rows and from 11 to 12 committed steps before the attributes load fails. SetUp now also fakes Subs.vwSubsPayments and Layercake.brnz_subs_payment (@Defaults = 1) so the new step runs on empty data. Test names are kept as they were, so the first one still says \"18 steps\"; a comment in the test explains the 19. run_tests: 27 of 27 pass. Round-trip passes and checks pass.\n\nRework after DR-MOD-035-2 (DEF-023, DEF-024). Test-first: the first run had 12 of 12 of the Tester's tests passing; the final run passed 12 of 12 and 5 unit test(s), in 2 run(s)."
+}

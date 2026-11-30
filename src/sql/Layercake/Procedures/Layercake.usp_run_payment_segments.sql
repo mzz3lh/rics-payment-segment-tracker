@@ -12,6 +12,9 @@
       run this procedure again.
     * @as_of_date goes only to the member-year attributes load, which
       treats NULL as today; tests pass a fixed date.
+    * MOD-035 (REQ-028, RULE-183): the Subs payments bronze load runs
+      with the other bronze loads, so the payments are landed before
+      the event amounts read them.
 
     A human schedules it after the Phase 1 run, e.g.:
         EXEC Layercake.usp_run_payment_segments;
@@ -37,6 +40,7 @@ BEGIN
         EXEC Layercake.usp_load_brnz_subs_invoice_line @run_id = @run_id;
         EXEC Layercake.usp_load_brnz_corporate_subscription @run_id = @run_id;
         EXEC Layercake.usp_load_brnz_concession @run_id = @run_id;
+        EXEC Layercake.usp_load_brnz_subs_payment @run_id = @run_id;
 
         -- 2. Silver lists built from bronze.
         EXEC Layercake.usp_load_silv_ref_invoice_line_type @run_id = @run_id;

@@ -1,0 +1,59 @@
+{
+  "meta": {
+    "artefact_type": "defect_report",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-11-30T15:37:06Z",
+    "status": "for_review",
+    "artefact_id": "DR-MOD-035-2",
+    "source_artefacts": [
+      "TR-MOD-035-2"
+    ]
+  },
+  "module_id": "MOD-035",
+  "loop_number": 2,
+  "defects": [
+    {
+      "id": "DEF-023",
+      "test_condition_ids": [],
+      "regression_tests": [
+        "[test_MOD015_dev].[test last full year totals lists reserved Not applicable and no attributes row as their own categories]",
+        "[test_MOD015_dev].[test last full year totals with no paid members and no events returns the four single measures]"
+      ],
+      "requirement_ids": [
+        "REQ-014",
+        "REQ-015",
+        "REQ-028"
+      ],
+      "severity": "minor",
+      "summary": "Two MOD-015 Developer unit tests still expect the last full year totals without the two paid measure rows 'paid_amount_gbp_total' and 'paid_amount_gbp_no_event_total' that MOD-035 adds (RULE-191); the module's change makes them fail and they need amending in the rework (still open from DEF-023).",
+      "steps_to_reproduce": "Run test_MOD015_dev on commit 9dcd8d3 (run_suite). Both tests call Layercake.usp_report_last_full_year_totals and compare against the measure list from before MOD-035.",
+      "expected": "DES-001 usp_report_last_full_year_totals (RULE-191): next to the existing measures the report always returns 'paid_amount_gbp_total' and 'paid_amount_gbp_no_event_total' with category NULL. With no payments and no events both values are NULL. The unit tests' expected tables need these two rows added, and nothing else.",
+      "actual": "AssertEqualsTable fails with unexpected rows. The existing measures match (for example 2025 corporate_paid_members 0.0000, and 1.0000 in the second test), and the only differences are the two new measure rows. The reopened Tester conditions TC-015-016 and TC-015-017 and TC-035-001/TC-035-004 pass.",
+      "suspected_cause": "code",
+      "status": "open"
+    },
+    {
+      "id": "DEF-024",
+      "test_condition_ids": [],
+      "regression_tests": [
+        "[test_MOD016_dev].[test a failing attributes load keeps the earlier loads committed and a rerun recovers]",
+        "[test_MOD016_dev].[test a run without a run id logs all 18 steps under one generated run id and its own row has no counts]"
+      ],
+      "requirement_ids": [
+        "REQ-014",
+        "REQ-015",
+        "REQ-028"
+      ],
+      "severity": "minor",
+      "summary": "Two MOD-016 Developer unit tests still count the segment run's logged steps from before MOD-035, but usp_run_payment_segments now also runs and logs bronze/brnz_subs_payment (RULE-183); they need amending in the rework (still open from DEF-024).",
+      "steps_to_reproduce": "Run test_MOD016_dev on commit 9dcd8d3 (run_suite). Each test runs Layercake.usp_run_payment_segments and counts the etl_run_log rows.",
+      "expected": "DES-001 usp_run_payment_segments (RULE-183): one more logged step. A full run logs 19 steps (the run row plus 18 loads), not 18, and 12 committed steps come before the attributes load fails, not 11. Only the counts need changing.",
+      "actual": "'Expected: <18> but was: <19>' and 'Expected: <11> but was: <12>'. The reopened Tester conditions (TC-016-005/006, TC-023-001/009/010, TC-024-022/024, TC-025-015/016) and TC-035-009/010 pass with the extra step.",
+      "suspected_cause": "code",
+      "status": "open"
+    }
+  ]
+}

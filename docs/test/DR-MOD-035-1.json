@@ -1,0 +1,105 @@
+{
+  "meta": {
+    "artefact_type": "defect_report",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-11-30T15:11:37Z",
+    "status": "for_review",
+    "artefact_id": "DR-MOD-035-1",
+    "source_artefacts": [
+      "TR-MOD-035-1"
+    ]
+  },
+  "module_id": "MOD-035",
+  "loop_number": 1,
+  "defects": [
+    {
+      "id": "DEF-021",
+      "test_condition_ids": [
+        "TC-015-016",
+        "TC-015-017"
+      ],
+      "requirement_ids": [
+        "REQ-014"
+      ],
+      "severity": "minor",
+      "summary": "The merged MOD-015 conditions still expect the report's measure rows from before MOD-035, without 'paid_amount_gbp_total' and 'paid_amount_gbp_no_event_total', which DES-001 (RULE-191) now adds to usp_report_last_full_year_totals.",
+      "steps_to_reproduce": "Run test_MOD015 TC-015-016 and TC-015-017 on commit 9dcd8d3. Both call usp_report_last_full_year_totals and compare against the measure rows from before MOD-035.",
+      "expected": "DES-001 usp_report_last_full_year_totals (MOD-035, RULE-191) and MP-001 MOD-035: the report always returns two more measure rows with category NULL, 'paid_amount_gbp_total' and 'paid_amount_gbp_no_event_total'. Every existing measure keeps its value and the four columns stay the same. MP-001 says the Tester amends the merged conditions that list the report's exact measure rows, and adds only those two measures.",
+      "actual": "TC-015-016: AssertEqualsTable on the last full year totals shows unexpected rows next to the matching existing measures (corporate_paid_members etc. match). TC-015-017: 'Expected: <8> but was: <10>' rows, which is 8 old measures plus the 2 new ones. TC-035-001 and TC-035-004 pass, so the existing measures keep their values and only the two new rows are added.",
+      "suspected_cause": "design",
+      "status": "open"
+    },
+    {
+      "id": "DEF-022",
+      "test_condition_ids": [
+        "TC-016-005",
+        "TC-016-006",
+        "TC-023-001",
+        "TC-023-009",
+        "TC-023-010",
+        "TC-024-022",
+        "TC-024-024",
+        "TC-025-015",
+        "TC-025-016"
+      ],
+      "requirement_ids": [
+        "REQ-001",
+        "REQ-016",
+        "REQ-021",
+        "REQ-022",
+        "REQ-023",
+        "REQ-026"
+      ],
+      "severity": "minor",
+      "summary": "Merged conditions that list or count the segment run's logged loads still expect the 17 loads from before MOD-035, but DES-001 (RULE-183) adds bronze/brnz_subs_payment to usp_run_payment_segments, so every segment run, and every daily run, logs one more step.",
+      "steps_to_reproduce": "Run test_MOD016, test_MOD023, test_MOD024 and test_MOD025 on commit 9dcd8d3. Each runs usp_run_payment_segments or usp_run_daily_load and compares the etl_run_log steps against the lists from before MOD-035.",
+      "expected": "DES-001 usp_run_payment_segments (MOD-035, RULE-183) and MP-001 MOD-035: the run calls usp_load_brnz_subs_payment with the other bronze loads, under the same run_id. That is 18 loads plus the run row, and on a rerun with unchanged data it logs 'Success' 0, 0, 0. MP-001 names TC-023-001, TC-023-009, TC-023-010 and TC-025-016 as examples to amend, adding only the new load. The same applies to TC-016-005, TC-016-006, TC-024-022, TC-024-024 and TC-025-015.",
+      "actual": "Each failure differs only by the new step: TC-016-005, TC-016-006, TC-023-001, TC-023-009, TC-023-010 and TC-024-022 show an extra bronze/brnz_subs_payment row in their AssertEqualsTable comparisons. TC-024-024: 'Expected: <18> but was: <19>'. TC-025-015: Success step_rows 18 expected, 19 actual. TC-025-016: 22 expected, 23 actual. TC-035-009 and TC-035-010 pass, showing the 18 loads under one run_id with 0, 0, 0 on a rerun.",
+      "suspected_cause": "design",
+      "status": "open"
+    },
+    {
+      "id": "DEF-023",
+      "test_condition_ids": [],
+      "regression_tests": [
+        "[test_MOD015_dev].[test last full year totals lists reserved Not applicable and no attributes row as their own categories]",
+        "[test_MOD015_dev].[test last full year totals with no paid members and no events returns the four single measures]"
+      ],
+      "requirement_ids": [
+        "REQ-014",
+        "REQ-015",
+        "REQ-028"
+      ],
+      "severity": "minor",
+      "summary": "Two MOD-015 Developer unit tests still expect the last full year totals without the two paid measure rows that MOD-035 adds (RULE-191).",
+      "steps_to_reproduce": "Run test_MOD015_dev on commit 9dcd8d3.",
+      "expected": "Next to the existing measures, the report always returns 'paid_amount_gbp_total' and 'paid_amount_gbp_no_event_total' with category NULL. With no payments and no events, both values are NULL. The unit tests need these two rows added, nothing else.",
+      "actual": "AssertEqualsTable fails: the existing measures match (for example corporate_paid_members 1.0 / 0.0000) and the two new measure rows are unexpected.",
+      "suspected_cause": "code",
+      "status": "open"
+    },
+    {
+      "id": "DEF-024",
+      "test_condition_ids": [],
+      "regression_tests": [
+        "[test_MOD016_dev].[test a failing attributes load keeps the earlier loads committed and a rerun recovers]",
+        "[test_MOD016_dev].[test a run without a run id logs all 18 steps under one generated run id and its own row has no counts]"
+      ],
+      "requirement_ids": [
+        "REQ-014",
+        "REQ-015",
+        "REQ-028"
+      ],
+      "severity": "minor",
+      "summary": "Two MOD-016 Developer unit tests still count the segment run's steps from before MOD-035, but the run now also logs bronze/brnz_subs_payment (RULE-183).",
+      "steps_to_reproduce": "Run test_MOD016_dev on commit 9dcd8d3.",
+      "expected": "One more logged step: 19 steps instead of 18 for a full run (the run row plus 18 loads), and 12 committed steps instead of 11 before the attributes load fails. The counts need updating, nothing else.",
+      "actual": "'Expected: <11> but was: <12>' and 'Expected: <18> but was: <19>'.",
+      "suspected_cause": "code",
+      "status": "open"
+    }
+  ]
+}

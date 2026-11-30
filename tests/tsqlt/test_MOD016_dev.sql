@@ -8,12 +8,15 @@ BEGIN
     EXEC tSQLt.FakeTable 'synapse_fo.CUSTTRANS_RICS';
     EXEC tSQLt.FakeTable 'Subs.vwCorpSubscriptions';
     EXEC tSQLt.FakeTable 'CE.vwConcessionType';
+    -- MOD-035: the run also lands Subs.vwSubsPayments (RULE-183); left empty here.
+    EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
 
     EXEC tSQLt.FakeTable 'Layercake.brnz_subs_invoice', @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.brnz_subs_invoice_line', @Identity = 1, @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.brnz_corporate_subscription', @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.brnz_concession', @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.brnz_subs_status', @Defaults = 1;
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
 
     EXEC tSQLt.FakeTable 'Layercake.silv_ref_invoice_line_type', @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.silv_ref_currency', @Identity = 1, @Defaults = 1;
@@ -85,7 +88,8 @@ BEGIN
     DECLARE @run_ids int = (SELECT COUNT(DISTINCT l.run_id) FROM Layercake.etl_run_log AS l WHERE l.run_id IS NOT NULL);
     DECLARE @null_run_ids int = (SELECT COUNT(*) FROM Layercake.etl_run_log AS l WHERE l.run_id IS NULL);
 
-    EXEC tSQLt.AssertEquals 18, @rows;
+    -- 19 since MOD-035: the run row plus 18 loads, brnz_subs_payment included (RULE-183).
+    EXEC tSQLt.AssertEquals 19, @rows;
     EXEC tSQLt.AssertEquals 1, @run_ids;
     EXEC tSQLt.AssertEquals 0, @null_run_ids;
 
@@ -126,9 +130,10 @@ BEGIN
     EXEC tSQLt.AssertEquals 50001, @error_number;
 
     -- Steps 1 to 3 succeeded and stay committed; the attributes step and the run failed; nothing later ran.
+    -- 12 since MOD-035: the bronze group also lands brnz_subs_payment (RULE-183).
     DECLARE @succeeded int = (SELECT COUNT(*) FROM Layercake.etl_run_log AS l
                               WHERE l.run_id = @run1 AND l.status = 'Success');
-    EXEC tSQLt.AssertEquals 11, @succeeded;
+    EXEC tSQLt.AssertEquals 12, @succeeded;
 
     SELECT l.layer, l.step_name, l.status
     INTO #ActualNotSuccess
