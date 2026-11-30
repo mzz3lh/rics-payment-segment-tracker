@@ -4,10 +4,10 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-007",
-    "version": 2,
+    "version": 3,
     "produced_by": "tester",
-    "produced_at": "2026-11-27T14:57:11Z",
-    "status": "rejected",
+    "produced_at": "2026-11-30T14:08:41Z",
+    "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
@@ -15,9 +15,9 @@
     ],
     "approval": {
       "approved_by": "Claude (PO, on Mike's delegation)",
-      "approved_at": "2026-11-30T14:07:23Z",
+      "approved_at": "2026-11-30T14:09:06Z",
       "gate": "test_design_review",
-      "comments": "Reopened for MOD-034: TC-007-051, TC-007-052, TC-032-001: add paid_amount_gbp decimal(19,4) NULL to the expected column lists of silv_membership_events and fact_membership_events (counts 28 and 27), as DES-001 and MP-001 MOD-034 scope say. Keep the requirement IDs; change no other condition, test or expected result."
+      "comments": "Reopen check for MOD-034: only TC-007-051 and TC-007-052 changed, adding paid_amount_gbp decimal(19,4) NULL to the expected column lists (28 and 27 columns); requirement IDs and every other condition unchanged."
     }
   },
   "module_id": "MOD-007",
@@ -685,9 +685,9 @@
       ],
       "acceptance_criterion_id": "AC-001-03",
       "category": "reconciliation",
-      "description": "After the change scripts, silv_membership_events keeps its 16 Phase 1 columns with their types and nullability. It holds exactly the nine MOD-007 columns that MOD-012 keeps: MOD-012 drops eight of the seventeen (Q-038). It also holds the two columns MOD-032 adds (REQ-027, RULE-176), so this checks the shape after MOD-032.",
-      "preconditions": "Reads the deployed table's metadata (not faked). Widened for MOD-032 (DEF-017).",
-      "expected": "Exactly 27 columns. The 16 Phase 1 columns are as before: event_nk nvarchar(220), contact_no nvarchar(200), campaign_quarter char(2), source_enr_id nullable, the rest not null. payment_method_id, payer_type_id and concession_type_id are int not null; the three *_carried columns are bit not null; subs_amount_gbp and invoiced_subtotal_gbp are decimal(19,4) null; amount_status is varchar(30) null. local_group_id and contact_country_id are int not null. None of subs_amount, fee_amount, invoiced_subtotal, credited_amount, currency_id, fee_amount_gbp, credited_amount_gbp or net_amount_gbp is present.",
+      "description": "After the change scripts, silv_membership_events keeps its 16 Phase 1 columns with their types and nullability. It holds exactly the nine MOD-007 columns that MOD-012 keeps: MOD-012 drops eight of the seventeen (Q-038). It also holds the two columns MOD-032 adds (REQ-027, RULE-176) and the paid_amount_gbp column MOD-034 adds (REQ-028, DES-001, MP-001 MOD-034 scope), so this checks the shape after MOD-034.",
+      "preconditions": "Reads the deployed table's metadata (not faked). Widened for MOD-032 (DEF-017) and for MOD-034 (DEF-019); the test keeps its approved name.",
+      "expected": "Exactly 28 columns. The 16 Phase 1 columns are as before: event_nk nvarchar(220), contact_no nvarchar(200), campaign_quarter char(2), source_enr_id nullable, the rest not null. payment_method_id, payer_type_id and concession_type_id are int not null; the three *_carried columns are bit not null; subs_amount_gbp and invoiced_subtotal_gbp are decimal(19,4) null; amount_status is varchar(30) null. local_group_id and contact_country_id are int not null. paid_amount_gbp is decimal(19,4) null. None of subs_amount, fee_amount, invoiced_subtotal, credited_amount, currency_id, fee_amount_gbp, credited_amount_gbp or net_amount_gbp is present.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD007].[test TC-007-051 silv_membership_events keeps Phase 1 columns the nine columns left after MOD-012 and the two MOD-032 columns]"
     },
@@ -699,9 +699,9 @@
       ],
       "acceptance_criterion_id": "AC-001-03",
       "category": "reconciliation",
-      "description": "After the change scripts, fact_membership_events keeps its 15 Phase 1 columns and holds the same nine segment columns and the same two MOD-032 columns as in TC-007-051. MOD-012 drops eight of the seventeen (Q-038) and MOD-032 adds local_group_id and contact_country_id (REQ-027, RULE-176), so this checks the shape after MOD-032.",
-      "preconditions": "Reads the deployed table's metadata (not faked). Widened for MOD-032 (DEF-017).",
-      "expected": "Exactly 26 columns: the 15 Phase 1 columns as before (all not null; contact_no nvarchar(200), campaign_quarter char(2), date_id int), the nine columns as in TC-007-051, and local_group_id and contact_country_id as int not null.",
+      "description": "After the change scripts, fact_membership_events keeps its 15 Phase 1 columns and holds the same nine segment columns, the same two MOD-032 columns and the same MOD-034 paid_amount_gbp column as in TC-007-051. MOD-012 drops eight of the seventeen (Q-038), MOD-032 adds local_group_id and contact_country_id (REQ-027, RULE-176) and MOD-034 adds paid_amount_gbp (REQ-028, DES-001, MP-001 MOD-034 scope), so this checks the shape after MOD-034.",
+      "preconditions": "Reads the deployed table's metadata (not faked). Widened for MOD-032 (DEF-017) and for MOD-034 (DEF-019); the test keeps its approved name.",
+      "expected": "Exactly 27 columns: the 15 Phase 1 columns as before (all not null; contact_no nvarchar(200), campaign_quarter char(2), date_id int), the nine columns as in TC-007-051, local_group_id and contact_country_id as int not null, and paid_amount_gbp as decimal(19,4) null.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD007].[test TC-007-052 fact_membership_events keeps Phase 1 columns the nine columns left after MOD-012 and the two MOD-032 columns]"
     },

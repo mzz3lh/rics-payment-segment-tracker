@@ -1682,7 +1682,8 @@ BEGIN
                  ('invoiced_subtotal_gbp', 'decimal(19,4)', 1),
                  ('amount_status', 'varchar(30)', 1),
                  ('local_group_id', 'int', 0),
-                 ('contact_country_id', 'int', 0)) AS v(column_name, data_type, is_nullable);
+                 ('contact_country_id', 'int', 0),
+                 ('paid_amount_gbp', 'decimal(19,4)', 1)) AS v(column_name, data_type, is_nullable);
 
     EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';
 END;
@@ -1717,7 +1718,8 @@ BEGIN
                  ('invoiced_subtotal_gbp', 'decimal(19,4)', 1),
                  ('amount_status', 'varchar(30)', 1),
                  ('local_group_id', 'int', 0),
-                 ('contact_country_id', 'int', 0)) AS v(column_name, data_type, is_nullable);
+                 ('contact_country_id', 'int', 0),
+                 ('paid_amount_gbp', 'decimal(19,4)', 1)) AS v(column_name, data_type, is_nullable);
 
     EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';
 END;
