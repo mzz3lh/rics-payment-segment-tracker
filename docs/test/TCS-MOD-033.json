@@ -4,9 +4,9 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-033",
-    "version": 1,
+    "version": 2,
     "produced_by": "tester",
-    "produced_at": "2026-11-30T12:56:41Z",
+    "produced_at": "2026-11-30T13:11:49Z",
     "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
@@ -14,10 +14,10 @@
       "docs/design/DES-001.json"
     ],
     "approval": {
-      "approved_by": "Mike (auto-approved)",
-      "approved_at": "2026-11-30T13:03:57Z",
+      "approved_by": "Claude (PO, on Mike's delegation)",
+      "approved_at": "2026-11-30T13:12:25Z",
       "gate": "test_design_review",
-      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+      "comments": "Reopen check: the only change is TC-033-013's #ActualPk select (CAST(i.type_desc AS nvarchar(60)) COLLATE DATABASE_DEFAULT); conditions, expected results, REQ/AC IDs and other assertions unchanged."
     }
   },
   "module_id": "MOD-033",
