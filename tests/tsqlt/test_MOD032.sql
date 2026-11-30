@@ -301,6 +301,25 @@ BEGIN
 
     EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';
 
+    -- MOD-034 (REQ-028, DES-001): both event tables also carry paid_amount_gbp decimal(19,4) NULL
+    SELECT PARSENAME(r.OriginalName, 1) AS table_name, c.name AS column_name, TYPE_NAME(c.user_type_id) AS data_type,
+           CAST(c.precision AS int) AS numeric_precision, CAST(c.scale AS int) AS numeric_scale, c.is_nullable
+    INTO #ActualPaid
+    FROM tSQLt.Private_RenamedObjectLog AS r
+    INNER JOIN sys.columns AS c ON c.object_id = r.ObjectId
+    WHERE OBJECT_SCHEMA_NAME(r.ObjectId) = N'Layercake'
+      AND PARSENAME(r.OriginalName, 1) IN (N'silv_membership_events', N'fact_membership_events')
+      AND c.name = N'paid_amount_gbp';
+
+    SELECT v.table_name, v.column_name, v.data_type, v.numeric_precision, v.numeric_scale, CAST(v.is_nullable AS bit) AS is_nullable
+    INTO #ExpectedPaid
+    FROM (VALUES
+        (N'silv_membership_events', N'paid_amount_gbp', N'decimal', 19, 4, 1),
+        (N'fact_membership_events', N'paid_amount_gbp', N'decimal', 19, 4, 1)
+    ) AS v(table_name, column_name, data_type, numeric_precision, numeric_scale, is_nullable);
+
+    EXEC tSQLt.AssertEqualsTable '#ExpectedPaid', '#ActualPaid';
+
     SELECT PARSENAME(r.OriginalName, 1) AS table_name, COUNT(*) AS column_count
     INTO #ActualCounts
     FROM tSQLt.Private_RenamedObjectLog AS r
@@ -312,8 +331,8 @@ BEGIN
     SELECT v.table_name, v.column_count
     INTO #ExpectedCounts
     FROM (VALUES
-        (N'silv_membership_events', 27),
-        (N'fact_membership_events', 26),
+        (N'silv_membership_events', 28),
+        (N'fact_membership_events', 27),
         (N'silv_annual_rate_base', 13),
         (N'fact_annual_rate_base', 14)
     ) AS v(table_name, column_count);
