@@ -21,6 +21,8 @@
     country_id is the dim_country row of the member's region BY LOCAL
     GROUP (a reportable group's dim_country_id, else the silver country);
     contact_country_id reaches the own country's regions. No foreign keys.
+    RPST (MOD-034, REQ-028, RULE-190): paid_amount_gbp added by change
+    script, an additive measure copied from silver.
 ====================================================================*/
 
 create table Layercake.fact_membership_events
@@ -51,5 +53,6 @@ create table Layercake.fact_membership_events
     invoiced_subtotal_gbp   decimal(19, 4) null,
     amount_status           varchar(30) null,
     local_group_id          int not null,           -- -> dim_local_group (MOD-032)
-    contact_country_id      int not null            -- -> dim_country: the member's OWN country (MOD-032)
+    contact_country_id      int not null,           -- -> dim_country: the member's OWN country (MOD-032)
+    paid_amount_gbp         decimal(19, 4) null     -- additive measure: paid amount on the amount event only (MOD-034)
 );

@@ -20,6 +20,8 @@
 --  contact_country_id added by change script. country_id now holds the
 --  member's country BY LOCAL GROUP and contact_country_id the own
 --  country, both written by usp_load_silv_membership_events.
+--  RPST (MOD-034, REQ-028): paid_amount_gbp added by change script,
+--  written by usp_load_silv_membership_events_segments.
 ----------------------------------------------------
 create table Layercake.silv_membership_events
 (
@@ -49,7 +51,8 @@ create table Layercake.silv_membership_events
     invoiced_subtotal_gbp   decimal(19, 4) null,
     amount_status           varchar(30) null,
     local_group_id          int not null,               -- -> silv_ref_local_group (0 = Unknown: no usable local group) (MOD-032)
-    contact_country_id      int not null                -- -> silv_ref_country: the member's OWN country (MOD-032)
+    contact_country_id      int not null,               -- -> silv_ref_country: the member's OWN country (MOD-032)
+    paid_amount_gbp         decimal(19, 4) null         -- paid amount on the amount event only (MOD-034)
 );
 
 -- primary incremental diff key

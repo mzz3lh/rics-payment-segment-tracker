@@ -13,7 +13,8 @@
                               in usp_load_silv_event_amount (RULE-032, Q-029)
       amounts, amount_status  Join, Renewal and Readmission from
                               silv_event_amount by event_nk; null on
-                              Change and Lapse
+                              Change and Lapse. From MOD-034 this includes
+                              paid_amount_gbp (REQ-028)
     Updates only rows whose new-column values differ. Never inserts or
     deletes events and never writes a Phase 1 column. Logged.
 ====================================================================*/
@@ -44,12 +45,14 @@ BEGIN
             concession_type_carried bit           NOT NULL,
             subs_amount_gbp         decimal(19,4) NULL,
             invoiced_subtotal_gbp   decimal(19,4) NULL,
-            amount_status           varchar(30)   COLLATE DATABASE_DEFAULT NULL
+            amount_status           varchar(30)   COLLATE DATABASE_DEFAULT NULL,
+            paid_amount_gbp         decimal(19,4) NULL
         );
 
         INSERT INTO #target
             (event_id, payment_method_id, payment_method_carried, payer_type_id, payer_type_carried,
-             concession_type_id, concession_type_carried, subs_amount_gbp, invoiced_subtotal_gbp, amount_status)
+             concession_type_id, concession_type_carried, subs_amount_gbp, invoiced_subtotal_gbp, amount_status,
+             paid_amount_gbp)
         SELECT e.event_id,
                ISNULL(a.payment_method_id, 0),
                ISNULL(a.payment_method_carried, 0),
@@ -59,7 +62,8 @@ BEGIN
                ISNULL(a.concession_type_carried, 0),
                am.subs_amount_gbp,
                am.invoiced_subtotal_gbp,
-               am.amount_status
+               am.amount_status,
+               am.paid_amount_gbp
         FROM Layercake.silv_membership_events AS e
         LEFT JOIN (SELECT pe.contact_no, MIN(pe.campaign_year) AS first_paid_year
                    FROM Layercake.silv_payment_events AS pe
@@ -87,17 +91,18 @@ BEGIN
             concession_type_carried = s.concession_type_carried,
             subs_amount_gbp         = s.subs_amount_gbp,
             invoiced_subtotal_gbp   = s.invoiced_subtotal_gbp,
-            amount_status           = s.amount_status
+            amount_status           = s.amount_status,
+            paid_amount_gbp         = s.paid_amount_gbp
         FROM Layercake.silv_membership_events AS t
         INNER JOIN #target AS s
             ON s.event_id = t.event_id
         WHERE EXISTS (SELECT s.payment_method_id, s.payment_method_carried, s.payer_type_id, s.payer_type_carried,
                              s.concession_type_id, s.concession_type_carried, s.subs_amount_gbp,
-                             s.invoiced_subtotal_gbp, CAST(s.amount_status AS varbinary(30))
+                             s.invoiced_subtotal_gbp, CAST(s.amount_status AS varbinary(30)), s.paid_amount_gbp
                       EXCEPT
                       SELECT t.payment_method_id, t.payment_method_carried, t.payer_type_id, t.payer_type_carried,
                              t.concession_type_id, t.concession_type_carried, t.subs_amount_gbp,
-                             t.invoiced_subtotal_gbp, CAST(t.amount_status AS varbinary(30)));
+                             t.invoiced_subtotal_gbp, CAST(t.amount_status AS varbinary(30)), t.paid_amount_gbp);
         SET @upd = @@ROWCOUNT;
 
         COMMIT TRANSACTION;

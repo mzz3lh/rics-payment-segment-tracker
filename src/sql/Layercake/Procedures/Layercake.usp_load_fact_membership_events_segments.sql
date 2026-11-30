@@ -2,12 +2,15 @@
     Layercake.usp_load_fact_membership_events_segments
     Gold layer - silv_membership_events -> the RPST columns of
     Layercake.fact_membership_events (ADR-001)
-    Copies the nine new columns from silver by event_id, updating only
-    rows that differ; Phase 1 fact columns are never written. Then the
+    Copies the new columns from silver by event_id, updating only rows
+    that differ; Phase 1 fact columns are never written. Then the
     extended silver-to-gold check (RULE-019, AC-008-11): equal counts by
     payment_method_id, equal counts by amount_status and equal sums of
-    subs_amount_gbp and invoiced_subtotal_gbp. The check runs inside the
-    transaction, so a failed check leaves the fact unchanged. Logged.
+    subs_amount_gbp and invoiced_subtotal_gbp. From MOD-034 (REQ-028,
+    RULE-190) it also copies paid_amount_gbp, and the check also requires
+    an equal sum of paid_amount_gbp and an equal number of events with a
+    non-null paid_amount_gbp. The check runs inside the transaction, so a
+    failed check leaves the fact unchanged. Logged.
 ====================================================================*/
 CREATE OR ALTER PROCEDURE Layercake.usp_load_fact_membership_events_segments
     @run_id uniqueidentifier = NULL
@@ -39,17 +42,18 @@ BEGIN
             concession_type_carried = s.concession_type_carried,
             subs_amount_gbp         = s.subs_amount_gbp,
             invoiced_subtotal_gbp   = s.invoiced_subtotal_gbp,
-            amount_status           = s.amount_status
+            amount_status           = s.amount_status,
+            paid_amount_gbp         = s.paid_amount_gbp
         FROM Layercake.fact_membership_events AS f
         INNER JOIN Layercake.silv_membership_events AS s
             ON s.event_id = f.event_id
         WHERE EXISTS (SELECT s.payment_method_id, s.payment_method_carried, s.payer_type_id, s.payer_type_carried,
                              s.concession_type_id, s.concession_type_carried, s.subs_amount_gbp,
-                             s.invoiced_subtotal_gbp, CAST(s.amount_status AS varbinary(30))
+                             s.invoiced_subtotal_gbp, CAST(s.amount_status AS varbinary(30)), s.paid_amount_gbp
                       EXCEPT
                       SELECT f.payment_method_id, f.payment_method_carried, f.payer_type_id, f.payer_type_carried,
                              f.concession_type_id, f.concession_type_carried, f.subs_amount_gbp,
-                             f.invoiced_subtotal_gbp, CAST(f.amount_status AS varbinary(30)));
+                             f.invoiced_subtotal_gbp, CAST(f.amount_status AS varbinary(30)), f.paid_amount_gbp);
         SET @upd = @@ROWCOUNT;
 
         -- Silver-to-gold check: one row per measure and value on each side; any row on
@@ -71,6 +75,12 @@ BEGIN
             UNION ALL
             SELECT 'invoiced_subtotal_gbp', '', ISNULL(SUM(e.invoiced_subtotal_gbp), 0)
             FROM Layercake.silv_membership_events AS e
+            UNION ALL
+            SELECT 'paid_amount_gbp', '', ISNULL(SUM(e.paid_amount_gbp), 0)
+            FROM Layercake.silv_membership_events AS e
+            UNION ALL
+            SELECT 'paid_amount_gbp_count', '', COUNT(e.paid_amount_gbp)
+            FROM Layercake.silv_membership_events AS e
         ),
         gold_measures AS
         (
@@ -89,6 +99,12 @@ BEGIN
             UNION ALL
             SELECT 'invoiced_subtotal_gbp', '', ISNULL(SUM(f.invoiced_subtotal_gbp), 0)
             FROM Layercake.fact_membership_events AS f
+            UNION ALL
+            SELECT 'paid_amount_gbp', '', ISNULL(SUM(f.paid_amount_gbp), 0)
+            FROM Layercake.fact_membership_events AS f
+            UNION ALL
+            SELECT 'paid_amount_gbp_count', '', COUNT(f.paid_amount_gbp)
+            FROM Layercake.fact_membership_events AS f
         ),
         differences AS
         (
@@ -106,7 +122,7 @@ BEGIN
         IF @mismatches > 0
         BEGIN
             SET @msg = CONCAT(N'Silver-to-gold check failed for fact_membership_events: ', @mismatches,
-                              N' measure value(s) differ (counts by payment_method_id, counts by amount_status, amount sums).');
+                              N' measure value(s) differ (counts by payment_method_id, counts by amount_status, amount sums, paid amount count).');
             THROW 50001, @msg, 1;
         END;
 

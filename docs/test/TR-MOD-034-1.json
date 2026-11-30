@@ -1,0 +1,147 @@
+{
+  "meta": {
+    "artefact_type": "test_results",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-11-30T14:05:42Z",
+    "status": "for_review",
+    "artefact_id": "TR-MOD-034-1",
+    "source_artefacts": [
+      "CN-MOD-034",
+      "TCS-MOD-034",
+      "tests/tsqlt/test_MOD034.sql"
+    ]
+  },
+  "module_id": "MOD-034",
+  "loop_number": 1,
+  "run": {
+    "environment": "test",
+    "commit": "cb1ebcf8a3eb7db06d6a0f359379f001ad4d3e20",
+    "started_at": "2026-11-30T13:54:26Z",
+    "finished_at": "2026-11-30T14:05:18Z"
+  },
+  "results": [
+    {
+      "test_condition_id": "TC-034-001",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-002",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-003",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-004",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-005",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-006",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-007",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-008",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-009",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-010",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-011",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-012",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-013",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-014",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-015",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-016",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-017",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-018",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-019",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-020",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-021",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-034-022",
+      "outcome": "pass"
+    }
+  ],
+  "requirement_status": [
+    {
+      "requirement_id": "REQ-008",
+      "status": "met"
+    },
+    {
+      "requirement_id": "REQ-028",
+      "status": "met"
+    }
+  ],
+  "regression": {
+    "ran": 895,
+    "failed": [
+      {
+        "test": "[test_MOD007].[test TC-007-052 fact_membership_events keeps Phase 1 columns the nine columns left after MOD-012 and the two MOD-032 columns]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|column_name            |data_type    |is_nullable|  +---+-----------------------+-------------+-----------+  |=  |amount_status          |varchar(30)  |1          |  |=  |assessment_route_id    |int          |0     "
+      },
+      {
+        "test": "[test_MOD007].[test TC-007-051 silv_membership_events keeps Phase 1 columns the nine columns left after MOD-012 and the two MOD-032 columns]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|column_name            |data_type       |is_nullable|  +---+-----------------------+----------------+-----------+  |=  |amount_status          |varchar(30)     |1          |  |=  |assessment_route_id    |int        "
+      },
+      {
+        "test": "[test_MOD032].[test TC-032-001 events and annual rate base tables gain local_group_id and contact_country_id int not null]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|table_name            |column_count|  +---+----------------------+------------+  |<  |fact_membership_events|26          |  |<  |silv_membership_events|27          |  |=  |silv_annual_rate_base |13          |  |=  |"
+      }
+    ]
+  },
+  "verdict": "fail",
+  "defect_report_ref": "DR-MOD-034-1"
+}
