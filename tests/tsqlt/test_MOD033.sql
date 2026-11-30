@@ -665,7 +665,7 @@ BEGIN
     EXEC tSQLt.AssertEquals 3, @string_cols, 'contact_no, invoice and payment_status are the only string columns';
     EXEC tSQLt.AssertEquals 0, @bad_collation, 'String columns take the database default collation';
 
-    SELECT c.name AS column_name, i.type_desc
+    SELECT c.name AS column_name, CAST(i.type_desc AS nvarchar(60)) COLLATE DATABASE_DEFAULT AS type_desc
     INTO #ActualPk
     FROM sys.indexes AS i
     INNER JOIN sys.index_columns AS ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
