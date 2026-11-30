@@ -1,0 +1,318 @@
+{
+  "meta": {
+    "artefact_type": "test_conditions",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "TCS-MOD-034",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-11-30T13:35:42Z",
+    "status": "approved",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/MP-001.json",
+      "docs/design/DES-001.json"
+    ],
+    "approval": {
+      "approved_by": "Mike (auto-approved)",
+      "approved_at": "2026-11-30T13:48:35Z",
+      "gate": "test_design_review",
+      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+    }
+  },
+  "module_id": "MOD-034",
+  "designed_from": [
+    "docs/specs/SPEC-001.json",
+    "docs/design/MP-001.json",
+    "docs/design/DES-001.json"
+  ],
+  "conditions": [
+    {
+      "id": "TC-034-001",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-02",
+      "category": "happy_path",
+      "description": "A fully paid 2025 Renewal carries its contact-year's paid amount beside the invoiced amount, in silv_event_amount, silv_membership_events and fact_membership_events.",
+      "preconditions": "All tables the three loads read or write are faked. PA1: Renewal 101 'RN:PA1:2025' (2024-10-15, CY2025) in silver and gold; live brnz_subs_status row 2025 'Fully Paid' inv_total_amount 450.00; live brnz_subs_payment rows 8101 (2025, 300.00) and 8102 (2025, 150.00). usp_load_silv_event_amount, usp_load_silv_membership_events_segments and usp_load_fact_membership_events_segments run in that order.",
+      "expected": "Silver and gold event 101: paid_amount_gbp 450.0000, invoiced_subtotal_gbp 450.0000, subs_amount_gbp 450.0000, amount_status 'Invoiced'. silv_event_amount 'RN:PA1:2025' has paid_amount_gbp 450.0000.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-001 PA1 Renewal carries paid 450 beside invoiced 450 in silver and gold]"
+    },
+    {
+      "id": "TC-034-002",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-03",
+      "category": "happy_path",
+      "description": "A partially paid Renewal carries what was paid, not what was invoiced.",
+      "preconditions": "PA2: Renewal 201 'RN:PA2:2025' (2024-10-20, CY2025); status 2025 'Partially Paid' 450.00; one payment row 8201 (2025, 200.00).",
+      "expected": "Silver and gold event 201: paid_amount_gbp 200.0000, invoiced_subtotal_gbp 450.0000, subs_amount_gbp 450.0000, amount_status 'Invoiced'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-002 PA2 partially paid Renewal carries paid 200 and keeps invoiced 450]"
+    },
+    {
+      "id": "TC-034-003",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-04",
+      "category": "happy_path",
+      "description": "With a Renewal and a Readmission in one contact-year, the Readmission (RULE-098) carries the whole paid amount and the Renewal carries none.",
+      "preconditions": "assumes Q-070 answer (ASM-017). PA3: Renewal 301 'RN:PA3:2025' 2024-11-05 and Readmission 302 'RA:PA3:2025' 2025-03-10, both CY2025; status 2025 'Fully Paid' 900.00; payments 8301 500.00 and 8302 400.00.",
+      "expected": "Event 302: paid 900.0000, invoiced 900.0000, subs 900.0000, 'Invoiced'. Event 301: paid NULL, invoiced NULL, subs NULL, 'Counted on another event'. Same in silver and gold.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-003 PA3 Readmission carries paid 900 and the earlier Renewal is null and counted on another event]"
+    },
+    {
+      "id": "TC-034-004",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-05",
+      "category": "nulls",
+      "description": "A contact-year with payments but no live status row still has its paid amount on the RULE-098 event; its invoiced amounts stay null and both events stay 'No invoice'.",
+      "preconditions": "assumes Q-070 and Q-071 answers (ASM-017). PA4: Renewal 401 'RN:PA4:2025' 2024-11-05 and Readmission 402 'RA:PA4:2025' 2025-03-10, CY2025; no brnz_subs_status row; payment 8401 (2025, 450.00).",
+      "expected": "Event 402: paid 450.0000, invoiced NULL, subs NULL, 'No invoice'. Event 401: paid NULL, invoiced NULL, subs NULL, 'No invoice'. Same in silver and gold.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-004 PA4 with no status row has paid 450 on the Readmission and both events stay No invoice]"
+    },
+    {
+      "id": "TC-034-005",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-05",
+      "category": "nulls",
+      "description": "A status row with a null Inv Total Amount does not stop the paid amount.",
+      "preconditions": "assumes Q-071 answer (ASM-017). PA17: Renewal 1701 'RN:PA17:2025' 2024-10-12, CY2025; status 2025 'Fully Paid' with inv_total_amount NULL; payment 8171 (2025, 120.00).",
+      "expected": "Silver and gold event 1701: paid 120.0000, invoiced NULL, subs NULL, amount_status 'No invoice'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-005 PA17 with a null Inv Total Amount has paid 120 null invoiced and No invoice]"
+    },
+    {
+      "id": "TC-034-006",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-06",
+      "category": "boundary",
+      "description": "A Join takes the paid amount of its amount Campaign Year (its first paid position's year), not of its own year. A Join with no paid position uses its own year.",
+      "preconditions": "assumes Q-070 answer (ASM-017) and Q-029. PA5: Join 501 'JN:PA5' 2024-06-15, CY2024; silv_payment_events (PA5, 2025); status 2025 'Fully Paid' 200.00; payments 8501 (2024, 30.00) and 8502 (2025, 200.00). PA5B: Join 511 'JN:PA5B' 2025-02-01, CY2025, no paid position, no status row; payment 8511 (2025, 60.00).",
+      "expected": "Event 501: paid 200.0000, invoiced 200.0000, subs 200.0000, 'Invoiced' (the 2024 30.00 is on no event). Event 511: paid 60.0000, invoiced NULL, 'No invoice'. silv_event_amount: ('JN:PA5', amount_campaign_year 2025, paid 200.0000), ('JN:PA5B', 2025, 60.0000).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-006 a Join takes the paid amount of its first paid position year not its own year]"
+    },
+    {
+      "id": "TC-034-007",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-07",
+      "category": "negative",
+      "description": "Change and Lapse events never carry a paid amount, even when their contact-year has payments.",
+      "preconditions": "PA1: Renewal 101 and Lapse 102 'LA:PA1:2025' (2025-06-30), status 450.00 'Fully Paid', payments 300.00 + 150.00. PA2: Renewal 201 and Change 202 'CH:PA2:2025' (2025-02-01), status 450.00 'Partially Paid', payment 200.00. All CY2025.",
+      "expected": "101: paid 450.0000, invoiced 450.0000, 'Invoiced'. 201: paid 200.0000, invoiced 450.0000, 'Invoiced'. 102 and 202: paid, invoiced, subs and amount_status all NULL. 0 Change or Lapse rows with a non-null paid_amount_gbp in silver and in gold.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-007 Change and Lapse events have null paid_amount_gbp although their contact-year has payments]"
+    },
+    {
+      "id": "TC-034-008",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-08",
+      "category": "boundary",
+      "description": "Paid rows are summed as the source gives them: reversals reduce the amount, a negative total stays negative, fully credited rows add their 0.00 and Bad Debt Write Off rows get no special treatment.",
+      "preconditions": "assumes Q-072 answer (ASM-017). One 2025 Renewal and a 2025 status row each: PA6 (601, 'Fully Paid' 400.00) rows 450.00, -450.00, 400.00; PA7 (701, 'Fully Paid' 100.00) rows 100.00, -150.00; PA8 (801, 'Fully Paid' 420.00) rows 0.00 with payment_status 'Fully Credited' and 420.00; PA9 (901, 'Bad Debt Write Off' 100.00) rows 60.00 and 20.00 with payment_status 'Bad Debt Write Off'.",
+      "expected": "Silver and gold: 601 paid 400.0000 invoiced 400.0000; 701 paid -50.0000 invoiced 100.0000; 801 paid 420.0000 invoiced 420.0000; 901 paid 80.0000 invoiced 100.0000; all 'Invoiced'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-008 refunds reversals fully credited and bad debt rows are summed as the source gives them]"
+    },
+    {
+      "id": "TC-034-009",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-08",
+      "category": "boundary",
+      "description": "vw_silv_contact_year_paid_amount gives one row per contact-year with live rows and a Campaign Year, at full source precision; soft-deleted rows and rows with no Campaign Year are left out, and NULL amounts add nothing.",
+      "preconditions": "Only brnz_subs_payment rows: V1 2025 123.456789; V2 2025 300.00 live and 150.00 soft-deleted; V3 2025 NULL and NULL; V3 2024 NULL and 25.00; V4 campaign_year NULL 75.00; V5 2025 40.00 soft-deleted only. The design states a contact-year whose rows are all NULL gives 0.00.",
+      "expected": "Exactly four view rows: (V1, 2025, 123.456789), (V2, 2025, 300.000000), (V3, 2025, 0.000000), (V3, 2024, 25.000000). No row for V4 or V5.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-009 the contact-year view sums live rows at full precision and leaves out deleted rows and null years]"
+    },
+    {
+      "id": "TC-034-010",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-08",
+      "category": "boundary",
+      "description": "The event's paid amount is the contact-year sum rounded to 4 dp, and soft-deleted payment rows do not count.",
+      "preconditions": "PA18: Renewal 1801 (CY2025), status 'Fully Paid' 123.46, payment 123.456789. PA19: Renewal 1901 (CY2025), status 'Fully Paid' 300.00, payment 300.00 live and 150.00 with _is_deleted 1.",
+      "expected": "Silver and gold: 1801 paid 123.4568, invoiced 123.4600, 'Invoiced'; 1901 paid 300.0000, invoiced 300.0000, 'Invoiced'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-010 the event paid amount is rounded to 4 dp and ignores soft-deleted payment rows]"
+    },
+    {
+      "id": "TC-034-011",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-09",
+      "category": "nulls",
+      "description": "No payment row gives a null paid amount, not 0.00; rows that net to 0 give 0.00, not null; a pre-2022 Renewal has a null paid amount.",
+      "preconditions": "assumes Q-074 answer (ASM-017). PA10: Renewal 1001 CY2025, status 'Fully Paid' 450.00, no payment rows. PA11: Renewal 1101 CY2025, status 'Fully Paid' 100.00, payments 100.00 and -100.00. PA12: Renewal 1201 'RN:PA12:2021' 2020-10-19, CY2021, no status or payment rows.",
+      "expected": "Silver and gold: 1001 paid NULL, invoiced 450.0000, 'Invoiced'; 1101 paid 0.0000, invoiced 100.0000, 'Invoiced'; 1201 paid NULL, invoiced NULL, 'Before invoice data'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-011 no payment row gives null rows netting to zero give 0 and a 2021 Renewal stays null]"
+    },
+    {
+      "id": "TC-034-012",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-10",
+      "category": "boundary",
+      "description": "The paid amount is as at the load: a row whose Trans Date Adj is after the load date still counts.",
+      "preconditions": "assumes Q-073 answer (ASM-017). PA13: Renewal 1301 'RN:PA13:2027' 2026-10-20, CY2027; status 2027 'Fully Paid' 450.00; payments 8131 300.00 (trans_date_adj 2026-10-20) and 8132 150.00 (trans_date_adj 2099-09-30, after any run date).",
+      "expected": "Silver and gold event 1301: paid 450.0000, invoiced 450.0000, 'Invoiced'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-012 a payment dated after the load date still counts in the 2027 paid amount]"
+    },
+    {
+      "id": "TC-034-013",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-10",
+      "category": "happy_path",
+      "description": "A later payment restates the same event in place on the next load, with no new row; each of the three loads logs exactly one update.",
+      "preconditions": "assumes Q-073 answer (ASM-017). As TC-034-012, loads run once; then payment 8133 (2027, 50.00) is added and the three loads run again.",
+      "expected": "Silver and gold still hold one row, event 1301: paid 500.0000, invoiced 450.0000, 'Invoiced'. silv_event_amount holds one row ('RN:PA13:2027', event_id 1301, paid 500.0000). The second run's three etl_run_log rows are each 'Success' with rows_inserted 0, rows_updated 1, rows_deleted 0.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-013 a later payment restates the same event in place on the next load]"
+    },
+    {
+      "id": "TC-034-014",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-11",
+      "category": "reconciliation",
+      "description": "The paid and invoiced amounts are independent: a changed payment changes only the paid amount, and a changed Inv Total Amount changes only the invoiced amount.",
+      "preconditions": "PA2: Renewal 201 CY2025, status 'Partially Paid' 450.00, payment 8201 200.00; loads run. Payment 8201 changed to 250.00, loads run. Then inv_total_amount changed to 500.00, loads run.",
+      "expected": "After the payment change: silver event 201 paid 250.0000, invoiced 450.0000. After the status change: silver and gold event 201 paid 250.0000, invoiced 500.0000, subs 500.0000, 'Invoiced'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-014 a changed payment changes only the paid amount and a changed Inv Total Amount only the invoiced amount]"
+    },
+    {
+      "id": "TC-034-015",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-008"
+      ],
+      "acceptance_criterion_id": "AC-028-11",
+      "category": "reconciliation",
+      "description": "The changed loads keep every event row, event_id, event_nk and Phase 1 column, and the invoiced amounts and amount_status follow the unchanged RULE-088 / RULE-098 rules.",
+      "preconditions": "Events: PA1 Renewal 101 + Lapse 102; PA2 Renewal 201 + Change 202; PA3 Renewal 301 + Readmission 302; PA4 Renewal 401 + Readmission 402 (no status row); PA12 Renewal 1201 CY2021. Status: PA1 450.00 'Fully Paid', PA2 450.00 'Partially Paid', PA3 900.00 'Fully Paid'. Payments as in TC-034-001 to TC-034-004. Snapshot of (event_id, event_nk, event_type, event_date, contact_no, campaign_year) taken before the loads.",
+      "expected": "Silver and gold snapshots after the loads equal those before: 0 rows added, removed or changed. invoiced/subs and amount_status, silver and gold: 101 450.0000 'Invoiced'; 102 NULL NULL; 201 450.0000 'Invoiced'; 202 NULL NULL; 301 NULL 'Counted on another event'; 302 900.0000 'Invoiced'; 401 NULL 'No invoice'; 402 NULL 'No invoice'; 1201 NULL 'Before invoice data'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-015 the loads keep every event row and id and the invoiced amounts and amount_status as before]"
+    },
+    {
+      "id": "TC-034-016",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-11",
+      "category": "reconciliation",
+      "description": "silv_membership_events and fact_membership_events keep every existing column with its name, type and nullability and gain paid_amount_gbp decimal(19,4) NULL; silv_event_amount gains the same column.",
+      "preconditions": "Reads the real tables (renamed by FakeTable) through tSQLt.Private_RenamedObjectLog and sys.columns. Existing columns taken from the pre-MOD-034 tables and DES-001.",
+      "expected": "Exactly the listed columns: silv_membership_events 28 (the 27 existing plus paid_amount_gbp decimal(19,4) nullable), fact_membership_events 27 (the 26 existing plus paid_amount_gbp decimal(19,4) nullable), silv_event_amount 15 (the 14 existing plus paid_amount_gbp decimal(19,4) nullable); 0 removed, renamed or retyped.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-016 the event tables keep every column and type and gain paid_amount_gbp decimal 19 4 null]"
+    },
+    {
+      "id": "TC-034-017",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-12",
+      "category": "negative",
+      "description": "Invoice amounts and payment-line settled amounts never reach the paid amount.",
+      "preconditions": "PA16: Renewal 1601 CY2025; status 'Fully Paid' 450.00; payments 260.00 and 150.00. brnz_subs_invoice 16001 (PA16, 2025, voucher V16, invoice_amount_gbp 500.00); brnz_subs_invoice_line payment line 16101 settling V16 for 520.00. Loads run; then the invoice amount is changed to 900.00 and the line's settled amount to 950.00, and the loads run again.",
+      "expected": "Before the change silver paid 410.0000. After: silver and gold event 1601 paid 410.0000, invoiced 450.0000, subs 450.0000, 'Invoiced'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-017 invoice and payment line amounts never reach the paid amount]"
+    },
+    {
+      "id": "TC-034-018",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-13",
+      "category": "reconciliation",
+      "description": "Gold carries silver's paid amount event by event; sums and non-null counts agree.",
+      "preconditions": "Events 101, 102 (PA1 Renewal, Lapse), 201, 202 (PA2 Renewal, Change), 301, 302 (PA3 Renewal, Readmission), 701 (PA7 Renewal), 1001 (PA10 Renewal), all CY2025, with the status and payment rows of TC-034-001 to TC-034-003, TC-034-008 (PA7) and TC-034-011 (PA10).",
+      "expected": "Gold paid_amount_gbp by event_id: 101 450.0000, 102 NULL, 201 200.0000, 202 NULL, 301 NULL, 302 900.0000, 701 -50.0000, 1001 NULL; equal to silver for every event_id. Sum 1500.0000 and 4 non-null values in both silver and gold.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-018 gold paid amounts equal silver event by event in sum and in non-null count]"
+    },
+    {
+      "id": "TC-034-019",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-14",
+      "category": "negative",
+      "description": "Payments of a contact-year with no Join, Renewal or Readmission in that amount Campaign Year, and a payment row with no Campaign Year, are carried by no event and add no anomaly.",
+      "preconditions": "assumes Q-071 answer (ASM-017) and assumes Q-075: rows with a NULL Campaign Year are landed but carried by no event. PA14: only a Renewal 1401 'RN:PA14:2024' CY2024; payment 8141 (2025, 250.00). PA15: Renewal 1501 'RN:PA15:2025' CY2025; only payment 8006 (campaign_year NULL, 75.00). No status rows. silv_data_anomaly faked and empty. The anomaly loads are unchanged by MOD-034 and are not run; the test shows the module's loads write no anomaly.",
+      "expected": "Silver and gold: 1401 and 1501 have paid NULL, invoiced NULL, 'No invoice'. 0 silv_event_amount rows with a non-null paid_amount_gbp. silv_data_anomaly is empty.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-019 payments with no event in their year or with no Campaign Year are carried by no event and raise no anomaly]"
+    },
+    {
+      "id": "TC-034-020",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-04",
+      "category": "boundary",
+      "description": "The paid carrier is chosen by RULE-098 alone: event type first, then the earliest event_date, then the lowest event_id (Q-047), even where no status row exists.",
+      "preconditions": "assumes Q-070 answer (ASM-017). PA3B: Join 351 (2024-10-01, CY2025, no paid position) and Renewal 352 (2025-01-15), status 'Fully Paid' 300.00, payment 300.00. PA3C: Readmissions 362 'RA:PA3C:2025:A' and 361 'RA:PA3C:2025:B', both 2025-02-10, no status row, payment 200.00. PA3D: Renewals 372 (2024-12-01) and 373 (2024-10-10), no status row, payment 100.00. All CY2025.",
+      "expected": "352 paid 300.0000 invoiced 300.0000 'Invoiced'; 351 paid NULL 'Counted on another event'; 361 paid 200.0000 'No invoice'; 362 paid NULL 'No invoice'; 373 paid 100.0000 'No invoice'; 372 paid NULL 'No invoice'. Invoiced NULL except on 352. Same in silver and gold.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-020 the carrier follows type then earliest date then lowest event_id even with no status row]"
+    },
+    {
+      "id": "TC-034-021",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-10",
+      "category": "idempotency",
+      "description": "Rerunning the three loads on unchanged data changes no row and logs no change.",
+      "preconditions": "PA1 Renewal 101 + Lapse 102, PA2 Renewal 201, PA3 Renewal 301 + Readmission 302 with the status and payment rows of TC-034-001 to TC-034-003. Loads run once, whole-table snapshots of silv_event_amount, silv_membership_events and fact_membership_events taken, loads run again.",
+      "expected": "All three tables equal their snapshots. The second run's three etl_run_log rows are each 'Success' with 0 inserted, 0 updated, 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-021 a rerun on unchanged data changes no row and logs no change]"
+    },
+    {
+      "id": "TC-034-022",
+      "requirement_ids": [
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-028-02",
+      "category": "negative",
+      "description": "Error path: a paid amount that cannot be held in decimal(19,4) fails usp_load_silv_event_amount, which logs Failed, re-raises and leaves silv_event_amount unchanged.",
+      "preconditions": "Runs without the tSQLt transaction. PA1 as in TC-034-001; the event amount load runs once and silv_event_amount is snapshotted. Then PA1's 150.00 row becomes 250.00 (a change that would show if kept), and PA20 gets Renewal 2001 (CY2025) and a 2025 payment of 1000000000000000.000000, which overflows decimal(19,4). The load runs again.",
+      "expected": "The call raises error 8115 to the caller. silv_event_amount equals the snapshot (PA1 still paid 450.0000, no PA20 row). etl_run_log holds two rows: 'Success' with no error message, and 'Failed' with an error message.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD034].[test TC-034-022 a paid amount that overflows decimal 19 4 fails the event amount load logs Failed and changes nothing]"
+    }
+  ]
+}
