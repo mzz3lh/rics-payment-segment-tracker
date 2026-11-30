@@ -889,6 +889,10 @@ AS
 BEGIN
     DECLARE @run_id uniqueidentifier = 'D0000000-0000-0000-0000-000000000024';
 
+    -- MOD-035 (RULE-183): the segment run also lands Subs.vwSubsPayments; both are empty here.
+    EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+
     INSERT INTO Layercake.brnz_corporate_subscription
         (contact_no, scheme_no, scheme_name, sub_campaign_year, sub_status, sub_user_status)
     VALUES (N'C2201', N'SCH-020', N'Scheme Twenty', 2025, N'Active',   N'Active'),
@@ -907,6 +911,7 @@ BEGIN
     FROM (VALUES ('run', 'usp_run_payment_segments', 'Success'),
                  ('bronze', 'brnz_subs_invoice', 'Success'), ('bronze', 'brnz_subs_invoice_line', 'Success'),
                  ('bronze', 'brnz_corporate_subscription', 'Success'), ('bronze', 'brnz_concession', 'Success'),
+                 ('bronze', 'brnz_subs_payment', 'Success'),
                  ('silver', 'silv_ref_invoice_line_type', 'Success'), ('silver', 'silv_ref_currency', 'Success'),
                  ('silver', 'silv_ref_concession_type', 'Success'),
                  ('gold', 'dim_payment_method', 'Success'), ('gold', 'dim_payer_type', 'Success'),
@@ -929,6 +934,17 @@ BEGIN
     INTO #ExpectedCounts
     FROM (VALUES (6, 1, 1)) AS v(rows_inserted, rows_updated, rows_deleted);
     EXEC tSQLt.AssertEqualsTable '#ExpectedCounts', '#ActualCounts';
+
+    SELECT r.rows_inserted, r.rows_updated, r.rows_deleted
+    INTO #ActualPaymentCounts
+    FROM Layercake.etl_run_log AS r
+    WHERE r.run_id = @run_id
+      AND r.step_name = 'brnz_subs_payment';
+
+    SELECT v.rows_inserted, v.rows_updated, v.rows_deleted
+    INTO #ExpectedPaymentCounts
+    FROM (VALUES (0, 0, 0)) AS v(rows_inserted, rows_updated, rows_deleted);
+    EXEC tSQLt.AssertEqualsTable '#ExpectedPaymentCounts', '#ActualPaymentCounts';
 
     SELECT t.contact_no, t.scheme_no, t.scheme_name, t.sub_campaign_year, t._is_deleted,
            CAST(t.sub_status AS varbinary(700)) AS sub_status_bytes,
@@ -995,11 +1011,16 @@ END;
 GO
 
 --[@tSQLt:NoTransaction](DEFAULT)
+--[@tSQLt:NoTransaction](DEFAULT)
 CREATE PROCEDURE test_MOD024.[test TC-024-024 after a missing key stops the run one more segment run recovers with no cleanup]
 AS
 BEGIN
     DECLARE @run_1 uniqueidentifier = 'F1000000-0000-0000-0000-000000000024',
             @run_2 uniqueidentifier = 'F2000000-0000-0000-0000-000000000024';
+
+    -- MOD-035 (RULE-183): the segment run also lands Subs.vwSubsPayments; both are empty here.
+    EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
 
     INSERT INTO Layercake.brnz_corporate_subscription
         (contact_no, scheme_no, scheme_name, sub_campaign_year, sub_status, sub_user_status)
@@ -1053,8 +1074,12 @@ BEGIN
         (SELECT COUNT(*) FROM Layercake.etl_run_log AS r WHERE r.run_id = @run_2 AND r.status <> 'Success');
     DECLARE @steps int =
         (SELECT COUNT(*) FROM Layercake.etl_run_log AS r WHERE r.run_id = @run_2);
+    DECLARE @payment_steps int =
+        (SELECT COUNT(*) FROM Layercake.etl_run_log AS r
+         WHERE r.run_id = @run_2 AND r.layer = 'bronze' AND r.step_name = 'brnz_subs_payment' AND r.status = 'Success');
     EXEC tSQLt.AssertEquals 0, @not_success;
-    EXEC tSQLt.AssertEquals 18, @steps;
+    EXEC tSQLt.AssertEquals 19, @steps;
+    EXEC tSQLt.AssertEquals 1, @payment_steps;
 
     DECLARE @live int = (SELECT COUNT(*) FROM Layercake.brnz_corporate_subscription AS t WHERE t._is_deleted = 0);
     EXEC tSQLt.AssertEquals 8, @live;
