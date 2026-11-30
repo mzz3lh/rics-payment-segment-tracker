@@ -4,10 +4,10 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-023",
-    "version": 3,
+    "version": 4,
     "produced_by": "tester",
-    "produced_at": "2026-11-25T10:26:12Z",
-    "status": "rejected",
+    "produced_at": "2026-11-30T15:19:15Z",
+    "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
@@ -15,9 +15,9 @@
     ],
     "approval": {
       "approved_by": "Claude (PO, on Mike's delegation)",
-      "approved_at": "2026-11-30T15:13:26Z",
+      "approved_at": "2026-11-30T15:19:44Z",
       "gate": "test_design_review",
-      "comments": "Reopened for MOD-035: TC-015-016, TC-015-017: add only the measure rows paid_amount_gbp_total and paid_amount_gbp_no_event_total (category NULL) that RULE-191 adds to usp_report_last_full_year_totals. TC-016-005, TC-016-006, TC-023-001, TC-023-009, TC-023-010, TC-024-022, TC-024-024, TC-025-015, TC-025-016: add only the bronze/brnz_subs_payment step that RULE-183 adds to usp_run_payment_segments, with its counts (one more logged step). Keep the requirement IDs; change no other condition, test or expected result."
+      "comments": "Reopen check for MOD-035: TC-023-001, TC-023-009 and TC-023-010 gain only the bronze/brnz_subs_payment step and its counts (24, 19, 18), with Subs.vwSubsPayments and brnz_subs_payment faked empty to isolate that step; REQ-028 added, none removed; nothing else changed."
     }
   },
   "module_id": "MOD-023",
@@ -31,13 +31,14 @@
       "id": "TC-023-001",
       "requirement_ids": [
         "REQ-021",
-        "REQ-026"
+        "REQ-026",
+        "REQ-028"
       ],
       "acceptance_criterion_id": "AC-021-01",
       "category": "happy_path",
-      "description": "RULE-123: one call of usp_run_daily_load, with no call of usp_run_payment_segments, logs a 'Success' row for every (layer, step_name) the segment run logs for its loads, all under the same run_id as the Phase 1 step rows, the daily count and gold daily fact steps (MOD-029, ADR-012) and the daily run's own 'run' row.",
-      "preconditions": "Standard SetUp (all tests): every table the segment loads read or write is faked (Subs.tblSubsInvoices, synapse_fo.CUSTTRANS_RICS, Subs.vwCorpSubscriptions, CE.vwConcessionType, the four new bronze tables and brnz_subs_status, the five segment reference lists, the four segment dimensions, ref_campaign_year_config, silv_payment_events, silv_member_year_attributes, silv_event_amount, silv_data_anomaly, silv_membership_events, fact_membership_events, etl_run_log). The Phase 1 orchestrators usp_load_bronze, usp_load_silver and usp_load_gold (tested by their own suites) are spied: each logs one 'Success' row (bronze/phase1_bronze_stub, silver/phase1_silver_stub, gold/phase1_gold_stub) under the run_id it receives; the silver stand-in adds P1's 2026 Lapse LA:P1:2026 (event_id 102, 2025-12-31, CY2026, Q1), as the Phase 1 events load would for an event new to the source; the gold stand-in copies every silver event with no fact row, segment columns 0 / NULL. Seeds: payment methods 0, -1, -2, 1 Direct Debit (DD), 2 Card, 3 Bank transfer (Bank), 4 Cheque, 5 Corporate; payer types 0, -1, -2, 1 Individual, 2 Corporate; concession types 0, -1, -2, 1 No concession; Campaign Years 2020 to 2060 (1 Oct to 30 Sep). Sources: invoice 5001 P1 CY2025 'Corporate' GBP 450.00 dated 2024-10-05 and invoice 6001 P2 CY2025 'DD' GBP 300.00 (both not credited, no lines); corporate subscription P1 S-100 CY2025 Active / Active. Phase 1 state: silv_payment_events P1 2025 'Fully Paid'; brnz_subs_status P1 2025 'Fully Paid' inv_total_amount 450.00; Renewal RN:P1:2025 (event_id 101, 2024-10-05, CY2025) in silver and gold with segment columns 0 / NULL. DEF-008 (MOD-029 run order, ADR-012, RULE-158): usp_run_daily_load now calls usp_load_silv_daily_count and usp_load_fact_daily_member_count_detail itself after usp_run_payment_segments. Neither is MOD-023's (MOD-022 and MOD-026 to MOD-029 test them), so the test spies both: each logs one 'Success' row, silver/daily_count_stub and gold/daily_fact_stub, under the run_id it receives. Whether the segment run's own 'run' row is logged is not asserted (the AC names its loads).",
-      "expected": "All etl_run_log rows of the call carry one run_id. Grouped by (layer, step_name, status), apart from any run/usp_run_payment_segments row, exactly these 23, once each, all 'Success': run/usp_run_daily_load; bronze/phase1_bronze_stub, silver/phase1_silver_stub, gold/phase1_gold_stub; bronze/brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession; silver/silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type; gold/dim_payment_method, dim_payer_type, dim_currency, dim_concession_type; silver/silv_member_year_attributes, silv_event_amount, silv_data_anomaly_segment, silv_data_anomaly_invoice, silv_membership_events_segments; gold/fact_membership_events_segments; silver/daily_count_stub; gold/daily_fact_stub.",
+      "description": "RULE-123: one call of usp_run_daily_load, with no call of usp_run_payment_segments, logs a 'Success' row for every (layer, step_name) the segment run logs for its loads, all under the same run_id as the Phase 1 step rows, the daily count and gold daily fact steps (MOD-029, ADR-012) and the daily run's own 'run' row. Since MOD-035 (RULE-183) the segment loads include the bronze payment load usp_load_brnz_subs_payment.",
+      "preconditions": "Standard SetUp (all tests): every table the segment loads read or write is faked (Subs.tblSubsInvoices, synapse_fo.CUSTTRANS_RICS, Subs.vwCorpSubscriptions, CE.vwConcessionType, the four new bronze tables and brnz_subs_status, the five segment reference lists, the four segment dimensions, ref_campaign_year_config, silv_payment_events, silv_member_year_attributes, silv_event_amount, silv_data_anomaly, silv_membership_events, fact_membership_events, etl_run_log). The Phase 1 orchestrators usp_load_bronze, usp_load_silver and usp_load_gold (tested by their own suites) are spied: each logs one 'Success' row (bronze/phase1_bronze_stub, silver/phase1_silver_stub, gold/phase1_gold_stub) under the run_id it receives; the silver stand-in adds P1's 2026 Lapse LA:P1:2026 (event_id 102, 2025-12-31, CY2026, Q1), as the Phase 1 events load would for an event new to the source; the gold stand-in copies every silver event with no fact row, segment columns 0 / NULL. Seeds: payment methods 0, -1, -2, 1 Direct Debit (DD), 2 Card, 3 Bank transfer (Bank), 4 Cheque, 5 Corporate; payer types 0, -1, -2, 1 Individual, 2 Corporate; concession types 0, -1, -2, 1 No concession; Campaign Years 2020 to 2060 (1 Oct to 30 Sep). Sources: invoice 5001 P1 CY2025 'Corporate' GBP 450.00 dated 2024-10-05 and invoice 6001 P2 CY2025 'DD' GBP 300.00 (both not credited, no lines); corporate subscription P1 S-100 CY2025 Active / Active. Phase 1 state: silv_payment_events P1 2025 'Fully Paid'; brnz_subs_status P1 2025 'Fully Paid' inv_total_amount 450.00; Renewal RN:P1:2025 (event_id 101, 2024-10-05, CY2025) in silver and gold with segment columns 0 / NULL. DEF-008 (MOD-029 run order, ADR-012, RULE-158): usp_run_daily_load now calls usp_load_silv_daily_count and usp_load_fact_daily_member_count_detail itself after usp_run_payment_segments. Neither is MOD-023's (MOD-022 and MOD-026 to MOD-029 test them), so the test spies both: each logs one 'Success' row, silver/daily_count_stub and gold/daily_fact_stub, under the run_id it receives. MOD-035 (RULE-183): Subs.vwSubsPayments and Layercake.brnz_subs_payment (with its defaults) are faked empty in the test, so the payment load lands no rows. Whether the segment run's own 'run' row is logged is not asserted (the AC names its loads).",
+      "expected": "All etl_run_log rows of the call carry one run_id. Grouped by (layer, step_name, status), apart from any run/usp_run_payment_segments row, exactly these 24, once each, all 'Success': run/usp_run_daily_load; bronze/phase1_bronze_stub, silver/phase1_silver_stub, gold/phase1_gold_stub; bronze/brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession, brnz_subs_payment; silver/silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type; gold/dim_payment_method, dim_payer_type, dim_currency, dim_concession_type; silver/silv_member_year_attributes, silv_event_amount, silv_data_anomaly_segment, silv_data_anomaly_invoice, silv_membership_events_segments; gold/fact_membership_events_segments; silver/daily_count_stub; gold/daily_fact_stub.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD023].[test TC-023-001 one daily run logs every segment load as Success under the daily run id]"
     },
@@ -136,26 +137,28 @@
     {
       "id": "TC-023-009",
       "requirement_ids": [
-        "REQ-021"
+        "REQ-021",
+        "REQ-028"
       ],
       "acceptance_criterion_id": "AC-021-05",
       "category": "idempotency",
-      "description": "AC-021-05 and RULE-126: after a usp_run_daily_load, usp_run_payment_segments called on its own on unchanged data logs 'Success' and 0 inserted, 0 updated and 0 deleted for each of its loads, and runs no Phase 1 step and no daily count step.",
-      "preconditions": "Standard SetUp (see TC-023-001). usp_load_silv_daily_count and usp_load_fact_daily_member_count_detail are spied as in TC-023-001 (DEF-008). One call of usp_run_daily_load, then usp_run_payment_segments with a new run_id and no as-of date, on the same day.",
-      "expected": "Under the rerun's run_id etl_run_log holds exactly: run/usp_run_payment_segments 'Success' with no row counts, and the 17 load rows of TC-023-001, each 'Success' with rows_inserted 0, rows_updated 0, rows_deleted 0. No Phase 1 step row, no daily count or gold daily fact row and no daily run row.",
+      "description": "AC-021-05 and RULE-126: after a usp_run_daily_load, usp_run_payment_segments called on its own on unchanged data logs 'Success' and 0 inserted, 0 updated and 0 deleted for each of its loads, the bronze payment load MOD-035 adds (RULE-183) included, and runs no Phase 1 step and no daily count step.",
+      "preconditions": "Standard SetUp (see TC-023-001). usp_load_silv_daily_count and usp_load_fact_daily_member_count_detail are spied as in TC-023-001 (DEF-008). MOD-035: Subs.vwSubsPayments and Layercake.brnz_subs_payment (with its defaults) are faked empty in the test. One call of usp_run_daily_load, then usp_run_payment_segments with a new run_id and no as-of date, on the same day.",
+      "expected": "Under the rerun's run_id etl_run_log holds exactly 19 rows: run/usp_run_payment_segments 'Success' with no row counts, and the 18 load rows of TC-023-001 (bronze/brnz_subs_payment included), each 'Success' with rows_inserted 0, rows_updated 0, rows_deleted 0. No Phase 1 step row, no daily count or gold daily fact row and no daily run row.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD023].[test TC-023-009 a segment-only rerun after the daily run logs Success and 0 0 0 for every load]"
     },
     {
       "id": "TC-023-010",
       "requirement_ids": [
-        "REQ-021"
+        "REQ-021",
+        "REQ-028"
       ],
       "acceptance_criterion_id": "AC-021-05",
       "category": "idempotency",
-      "description": "A second usp_run_daily_load on unchanged data changes no segment row: the segment loads in the daily run apply only differences (REQ-021, DES-001 idempotency pattern).",
-      "preconditions": "Standard SetUp (see TC-023-001). usp_load_silv_daily_count and usp_load_fact_daily_member_count_detail are spied as in TC-023-001 (DEF-008); their stub rows have no row counts and are left out of the segment load comparison. usp_run_daily_load twice on the same day; whole-table snapshots of silv_member_year_attributes, silv_event_amount, silv_membership_events, fact_membership_events and silv_data_anomaly after the first call.",
-      "expected": "All five tables equal their snapshots in every column after the second call. The second run's 17 segment load rows (its rows other than the 'run' rows, the Phase 1 stand-ins and the two daily stubs) are each 'Success' with 0 inserted, 0 updated, 0 deleted.",
+      "description": "A second usp_run_daily_load on unchanged data changes no segment row: the segment loads in the daily run, the bronze payment load MOD-035 adds (RULE-183) included, apply only differences (REQ-021, DES-001 idempotency pattern).",
+      "preconditions": "Standard SetUp (see TC-023-001). usp_load_silv_daily_count and usp_load_fact_daily_member_count_detail are spied as in TC-023-001 (DEF-008); their stub rows have no row counts and are left out of the segment load comparison. MOD-035: Subs.vwSubsPayments and Layercake.brnz_subs_payment (with its defaults) are faked empty in the test. usp_run_daily_load twice on the same day; whole-table snapshots of silv_member_year_attributes, silv_event_amount, silv_membership_events, fact_membership_events and silv_data_anomaly after the first call.",
+      "expected": "All five tables equal their snapshots in every column after the second call. The second run's 18 segment load rows (its rows other than the 'run' rows, the Phase 1 stand-ins and the two daily stubs; bronze/brnz_subs_payment included) are each 'Success' with 0 inserted, 0 updated, 0 deleted.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD023].[test TC-023-010 a second daily run on unchanged data changes no segment row]"
     },
