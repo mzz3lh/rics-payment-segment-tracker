@@ -17,7 +17,13 @@ AS
     - 'corporate_share_pct': corporate / paid members x 100, rounded to 1 dp; NULL with no paid members.
     - 'invoiced_subtotal_gbp_total' / 'subs_amount_gbp_total': SUM of each column over that year's
       Join, Renewal and Readmission events in silv_membership_events (NULL when nothing to add).
-    The four single measures are always returned, with category NULL. Aggregates only (RULE-066).
+    - 'paid_amount_gbp_total' (MOD-035, REQ-028, RULE-191): SUM of paid_amount_gbp over the same
+      events, grouped by each event's own campaign_year as the invoiced totals are.
+    - 'paid_amount_gbp_no_event_total' (MOD-035, RULE-191, Q-071): SUM of
+      vw_silv_contact_year_paid_amount over that year's contact-years with no silv_event_amount row
+      for the contact and amount_campaign_year, so the gap from the Subs payments figures is visible.
+      Payment rows with no Campaign Year are in neither paid measure (RULE-187).
+    The six single measures are always returned, with category NULL. Aggregates only (RULE-066).
 */
 BEGIN
     SET NOCOUNT ON;
@@ -56,10 +62,23 @@ BEGIN
     amounts AS (
         SELECT
             SUM(ev.invoiced_subtotal_gbp) AS invoiced_subtotal_gbp_total,
-            SUM(ev.subs_amount_gbp) AS subs_amount_gbp_total
+            SUM(ev.subs_amount_gbp) AS subs_amount_gbp_total,
+            SUM(ev.paid_amount_gbp) AS paid_amount_gbp_total
         FROM Layercake.silv_membership_events AS ev
         WHERE ev.campaign_year = @last_full_year
             AND ev.event_type IN ('Join', 'Renewal', 'Readmission')
+    ),
+
+    paid_no_event AS (
+        SELECT SUM(pa.paid_amount_gbp) AS paid_amount_gbp_no_event_total
+        FROM Layercake.vw_silv_contact_year_paid_amount AS pa
+        WHERE pa.campaign_year = @last_full_year
+            AND NOT EXISTS (
+                SELECT 1
+                FROM Layercake.silv_event_amount AS ea
+                WHERE ea.contact_no = pa.contact_no
+                    AND ea.amount_campaign_year = pa.campaign_year
+            )
     ),
 
     measures AS (
@@ -122,6 +141,24 @@ BEGIN
         INNER JOIN Layercake.silv_ref_concession_type AS rct
             ON rct.id = pm.concession_type_id
         GROUP BY rct.concession_type_name
+
+        UNION ALL
+
+        SELECT
+            7,
+            'paid_amount_gbp_total',
+            NULL,
+            CAST(a.paid_amount_gbp_total AS decimal(19, 4))
+        FROM amounts AS a
+
+        UNION ALL
+
+        SELECT
+            8,
+            'paid_amount_gbp_no_event_total',
+            NULL,
+            CAST(pne.paid_amount_gbp_no_event_total AS decimal(19, 4))
+        FROM paid_no_event AS pne
     )
 
     SELECT
