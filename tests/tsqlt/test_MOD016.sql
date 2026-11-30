@@ -287,6 +287,10 @@ GO
 CREATE PROCEDURE test_MOD016.[test TC-016-005 one run logs every load as a Success step under the run id]
 AS
 BEGIN
+    -- MOD-035 (RULE-183): the run also lands Subs.vwSubsPayments; both are faked empty.
+    EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+
     DECLARE @run_id uniqueidentifier = NEWID();
 
     EXEC Layercake.usp_run_payment_segments @run_id = @run_id, @as_of_date = '20250615';
@@ -303,6 +307,7 @@ BEGIN
                  ('bronze', 'brnz_subs_invoice_line', 'Success'),
                  ('bronze', 'brnz_corporate_subscription', 'Success'),
                  ('bronze', 'brnz_concession', 'Success'),
+                 ('bronze', 'brnz_subs_payment', 'Success'),
                  ('silver', 'silv_ref_invoice_line_type', 'Success'),
                  ('silver', 'silv_ref_currency', 'Success'),
                  ('silver', 'silv_ref_concession_type', 'Success'),
@@ -328,6 +333,10 @@ GO
 CREATE PROCEDURE test_MOD016.[test TC-016-006 a second full run on unchanged data logs 0 0 0 for every load and changes nothing]
 AS
 BEGIN
+    -- MOD-035 (RULE-183): the run also lands Subs.vwSubsPayments; both are faked empty.
+    EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
+    EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+
     DECLARE @run1 uniqueidentifier = NEWID(),
             @run2 uniqueidentifier = NEWID();
 
@@ -364,6 +373,7 @@ BEGIN
                  ('bronze', 'brnz_subs_invoice_line', 'Success', 0, 0, 0),
                  ('bronze', 'brnz_corporate_subscription', 'Success', 0, 0, 0),
                  ('bronze', 'brnz_concession', 'Success', 0, 0, 0),
+                 ('bronze', 'brnz_subs_payment', 'Success', 0, 0, 0),
                  ('silver', 'silv_ref_invoice_line_type', 'Success', 0, 0, 0),
                  ('silver', 'silv_ref_currency', 'Success', 0, 0, 0),
                  ('silver', 'silv_ref_concession_type', 'Success', 0, 0, 0),
