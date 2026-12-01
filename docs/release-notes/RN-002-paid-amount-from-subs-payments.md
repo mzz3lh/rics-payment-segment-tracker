@@ -71,6 +71,17 @@ The daily member count fact (`fact_daily_member_count_detail`) and the annual ra
 4. Let the next `Layercake.usp_run_daily_load` run. It lands the payments (about 1.1 million rows on the first run) and fills `paid_amount_gbp` on every event, history included.
 5. Refresh Power BI. Then check the last full year's `paid_amount_gbp_total + paid_amount_gbp_no_event_total` against the business's Subs payments total for that year. They should agree, apart from the Join caveat above.
 
+## First production run (checked 2026-12-01)
+
+- Bronze, silver and gold reconcile exactly in every Campaign Year. The only source-to-bronze differences were payments that reached the source after the 06:00 load, and they land on the next run.
+- The paid amount on no event is small in most years, £0.8k to £6.2k for CY2022 to CY2025.
+  - For CY2026 it is about **£124k**. Of that, about £123.6k (99%) is **Bad Debt Write Off** settlements for about 300 members.
+  - Most of those members lapsed in CY2026, and some were readmitted in CY2027. So they have no paid CY2026 Renewal to carry the amount.
+- `Subs.vwSubsPayments` counts a write-off settlement as paid, so the business's Subs payments figures include it as well.
+- In Layercake it sits in `paid_amount_gbp_no_event_total`, not on any event.
+  - Event-based paid figures by segment therefore exclude it.
+  - The two totals together still agree with the Subs payments total.
+
 ## Known limitations
 
 - The paid amount is as at the load and is restated in place, with no history of when it was paid.
