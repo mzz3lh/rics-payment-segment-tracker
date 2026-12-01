@@ -7,16 +7,17 @@
     "version": 2,
     "produced_by": "tester",
     "produced_at": "2026-11-10T15:46:38Z",
-    "status": "approved",
+    "status": "rejected",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
       "docs/design/DES-001.json"
     ],
     "approval": {
-      "approved_by": "Mike",
-      "approved_at": "2026-11-10T15:48:34Z",
-      "gate": "test_design_review"
+      "approved_by": "Claude (PO, on Mike's delegation)",
+      "approved_at": "2026-12-01T16:00:52Z",
+      "gate": "test_design_review",
+      "comments": "Reopened for MOD-036: MOD-036 adds paid_bad_debt_write_off_gbp decimal(19,4) NULL and amount_campaign_year int NULL to silv_membership_events and fact_membership_events (DES-001, MP-001). TC-007-051, TC-007-052, TC-034-016: add only those two columns to the expected column lists, widening the expected column-name column if it is too narrow for the new names. TC-032-001: change only the event table column counts to 30 and 29. TC-012-021: seed event 2101 with the amount_campaign_year of its silv_event_amount row (2025) so it stays up to date and the expected 2 updates hold. Keep the requirement IDs (REQ-029/REQ-030 may be added, none removed); change no other condition, test or expected result."
     }
   },
   "module_id": "MOD-012",
