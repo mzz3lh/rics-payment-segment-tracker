@@ -1668,7 +1668,7 @@ BEGIN
     INNER JOIN sys.types AS t ON t.user_type_id = c.user_type_id
     WHERE c.object_id = OBJECT_ID(N'Layercake.silv_membership_events');
 
-    SELECT column_name, data_type, is_nullable
+    SELECT CAST(column_name AS nvarchar(128)) COLLATE DATABASE_DEFAULT AS column_name, data_type, is_nullable
     INTO #Expected
     FROM (VALUES ('event_id', 'int', 0), ('event_nk', 'nvarchar(220)', 0), ('event_type', 'varchar(20)', 0),
                  ('event_subtype', 'varchar(20)', 0), ('event_date', 'date', 0), ('source_enr_id', 'uniqueidentifier', 1),
@@ -1683,7 +1683,9 @@ BEGIN
                  ('amount_status', 'varchar(30)', 1),
                  ('local_group_id', 'int', 0),
                  ('contact_country_id', 'int', 0),
-                 ('paid_amount_gbp', 'decimal(19,4)', 1)) AS v(column_name, data_type, is_nullable);
+                 ('paid_amount_gbp', 'decimal(19,4)', 1),
+                 ('paid_bad_debt_write_off_gbp', 'decimal(19,4)', 1),
+                 ('amount_campaign_year', 'int', 1)) AS v(column_name, data_type, is_nullable);
 
     EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';
 END;
@@ -1704,7 +1706,7 @@ BEGIN
     INNER JOIN sys.types AS t ON t.user_type_id = c.user_type_id
     WHERE c.object_id = OBJECT_ID(N'Layercake.fact_membership_events');
 
-    SELECT column_name, data_type, is_nullable
+    SELECT CAST(column_name AS nvarchar(128)) COLLATE DATABASE_DEFAULT AS column_name, data_type, is_nullable
     INTO #Expected
     FROM (VALUES ('event_id', 'int', 0), ('event_type', 'varchar(20)', 0), ('event_subtype', 'varchar(20)', 0),
                  ('event_date', 'date', 0), ('date_id', 'int', 0), ('contact_no', 'nvarchar(200)', 0),
@@ -1719,7 +1721,9 @@ BEGIN
                  ('amount_status', 'varchar(30)', 1),
                  ('local_group_id', 'int', 0),
                  ('contact_country_id', 'int', 0),
-                 ('paid_amount_gbp', 'decimal(19,4)', 1)) AS v(column_name, data_type, is_nullable);
+                 ('paid_amount_gbp', 'decimal(19,4)', 1),
+                 ('paid_bad_debt_write_off_gbp', 'decimal(19,4)', 1),
+                 ('amount_campaign_year', 'int', 1)) AS v(column_name, data_type, is_nullable);
 
     EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';
 END;
