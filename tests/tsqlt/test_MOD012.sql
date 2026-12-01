@@ -800,10 +800,10 @@ BEGIN
            (N'H2', 2025, 1, 0, 1, 0, NULL, 3, 0, 210002, 1, '2026-01-01', '2026-01-01'),
            (N'H3', 2025, 4, 1, 1, 1, NULL, 0, 0, NULL, 1, '2026-01-01', '2026-01-01'),
            (N'H9', 2025, 2, 0, 1, 0, NULL, 1, 0, 210009, 1, '2026-01-01', '2026-01-01');
-    INSERT INTO Layercake.silv_membership_events (event_id, event_nk, event_type, event_subtype, event_date, contact_no, grade_id, membership_status_id, campaign_year, campaign_quarter, payment_method_id, payment_method_carried, payer_type_id, payer_type_carried, concession_type_id, concession_type_carried, subs_amount_gbp, invoiced_subtotal_gbp, amount_status)
-    VALUES (2101, N'RN:H1:2025', 'Renewal', 'Standard', '2024-11-05', N'H1', 2, 1, 2025, 'Q1', 2, 0, 1, 0, 1, 0, 450.0000, 450.0000, 'Invoiced'),
-           (2102, N'RN:H2:2025', 'Renewal', 'Standard', '2024-11-05', N'H2', 1, 2, 2025, 'Q1', 0, 0, 0, 0, 0, 0, NULL, NULL, NULL),
-           (2103, N'CH:H3:2025', 'Change', 'Grade', '2025-02-01', N'H3', 2, 1, 2025, 'Q2', 0, 0, 0, 0, 0, 0, 100.0000, 100.0000, 'Invoiced');
+    INSERT INTO Layercake.silv_membership_events (event_id, event_nk, event_type, event_subtype, event_date, contact_no, grade_id, membership_status_id, campaign_year, campaign_quarter, payment_method_id, payment_method_carried, payer_type_id, payer_type_carried, concession_type_id, concession_type_carried, subs_amount_gbp, invoiced_subtotal_gbp, amount_status, amount_campaign_year)
+    VALUES (2101, N'RN:H1:2025', 'Renewal', 'Standard', '2024-11-05', N'H1', 2, 1, 2025, 'Q1', 2, 0, 1, 0, 1, 0, 450.0000, 450.0000, 'Invoiced', 2025),
+           (2102, N'RN:H2:2025', 'Renewal', 'Standard', '2024-11-05', N'H2', 1, 2, 2025, 'Q1', 0, 0, 0, 0, 0, 0, NULL, NULL, NULL, NULL),
+           (2103, N'CH:H3:2025', 'Change', 'Grade', '2025-02-01', N'H3', 2, 1, 2025, 'Q2', 0, 0, 0, 0, 0, 0, 100.0000, 100.0000, 'Invoiced', NULL);
     INSERT INTO Layercake.silv_event_amount (event_nk, event_id, contact_no, event_type, event_date, amount_campaign_year, invoice_rec_id, match_outcome, subs_amount_gbp, invoiced_subtotal_gbp, amount_status, load_id, created_at, updated_at)
     VALUES (N'RN:H1:2025', 2101, N'H1', 'Renewal', '2024-11-05', 2025, 210001, 'Matched', 450.0000, 450.0000, 'Invoiced', 1, '2026-01-01', '2026-01-01'),
            (N'RN:H2:2025', 2102, N'H2', 'Renewal', '2024-11-05', 2025, 210002, 'Matched', 300.0000, 300.0000, 'Invoiced', 1, '2026-01-01', '2026-01-01');
