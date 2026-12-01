@@ -4,10 +4,10 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "DES-001",
-    "version": 11,
+    "version": 12,
     "produced_by": "technical_architect",
-    "produced_at": "2026-11-30T12:55:40Z",
-    "status": "approved",
+    "produced_at": "2026-12-01T14:37:04Z",
+    "status": "for_review",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/amendments/AMD-001.json",
@@ -19,17 +19,12 @@
       "docs/amendments/AMD-007.json",
       "docs/amendments/AMD-008.json",
       "docs/amendments/AMD-009.json",
-      "docs/amendments/AMD-010.json"
-    ],
-    "approval": {
-      "approved_by": "Mike (auto-approved)",
-      "approved_at": "2026-11-30T12:55:56Z",
-      "gate": "architecture_validation",
-      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
-    }
+      "docs/amendments/AMD-010.json",
+      "docs/amendments/AMD-011.json"
+    ]
   },
   "spec_ref": "docs/specs/SPEC-001.json",
-  "overview": "Extends the Phase 1 Layercake membership solution so that every membership event (Join, Change, Lapse, Readmission, Renewal) can be segmented by payment method, payer type and concession type, every Join, Renewal and Readmission can carry its contact-year's invoiced amount in GBP, and Practising / Retired is set from a retirement date derived from retired concessions (AMD-001). Subscription invoices, invoice lines, corporate subscriptions and the concession reference are landed 1:1 in bronze from objects other systems own, and the Phase 1 brnz_subs_status gains 'Inv Total Amount' and 'Retired Concession' from Subs.vwSubsMemberStatuses. Invoice lines are landed at the source's ledger-distribution grain, one row per (recid, postingtype, accountdisplayvalue), and every reader takes a transaction's settled amount once per transaction (AMD-002, ADR-006). Silver adds the segment reference lists, an item-code line-type mapping, a currency list and one attributes row per contact per Campaign Year, set from each year's segment invoice. It adds silv_event_amount, which places each contact-year's Inv Total Amount on one event and pairs each event with its own eligible invoice for the invoice checks only, and ten new anomaly types in the existing silv_data_anomaly. A new view derives each contact's retirement date from brnz_subs_status, and the Phase 1 silv_member_base load takes it in place of apuk_retirementdate (ADR-005), so in Phase 1 only results split by membership status change. Four new gold dimensions are added, and the existing silver and gold event tables carry the segment keys, carried flags, subs_amount_gbp, invoiced_subtotal_gbp and amount_status. The daily load is made accurate (AMD-003). On every run, the Phase 1 daily count finds the past dates whose silver inputs changed by comparing the inputs with a stored basis (ADR-007). It recomputes them from 2020-10-01 onward and writes only the differences, so stored daily history always equals a full rebuild. Each change to a date already loaded is recorded in the new Layercake.silv_daily_count_adjustment. Two table functions give the figures as known at any time, and a view lists the adjustments for review (ADR-008). The daily load is then made faster without changing its results (AMD-006). Each measure is counted as the sum of per-contact contributions, guarded by a check that no contact holds overlapping state ranges. A normal run recomputes only the contacts whose inputs changed: it takes out each one's contribution as last applied, worked out from a snapshot of its inputs, and adds its new one (ADR-011). @FullRebuild, @RebuildFrom, a changed reference table and recovery from a run that did not finish still recompute the whole spine. The gold fact_daily_member_count_detail is synced cell by cell, and its id is widened to bigint. The daily counts then gain the three segments (AMD-007): silv_daily_count_detail, its adjustment history, its cell counts, the detail as-known-at function, the review view and fact_daily_member_count_detail add payment_method_id, payer_type_id and concession_type_id to their grain, taken from each contact's attributes for the Campaign Year of the day, while silv_daily_count and every total at the old grain are unchanged. Layercake.usp_run_daily_load runs the segment loads (usp_run_payment_segments, ADR-001) under the same run_id after the Phase 1 gold step and holds the daily count and the gold daily fact back until after them, so one call populates everything and the daily count uses the same run's attributes (ADR-012). The first run after that change is deployed restates stored daily history at the new grain without recording the change of grain as an adjustment (ADR-013). Subs.vwCorpSubscriptions is at subscription-user grain, so a corporate subscription key can repeat: the bronze load lands one copy per key in a fixed order, logs how many source rows it did not land, and does not fail on a repeat (AMD-004, ADR-009, ADR-010). Members' country and region then follow their local group (AMD-008, REQ-027). CE.vwLocalGroup is landed at local group grain beside the unchanged Phase 1 country-grain landing (ADR-014). A local group list and dimension are added, and one view decides each member's local group, country and regions, falling back wholly to the member's own country where the group cannot give them (ADR-016, provisional under Q-068). The existing country and region fields carry the local group's values on every date, closed Campaign Years included. The member's own country and its region are kept as contact_country_id and contact_region, and local_group_id and contact_country_id join the grain of the daily counts and the annual rate base. Gold reaches the group's region through the unchanged country_id and dim_country, which gains a row for each country and region combination a group needs (ADR-015), so Power BI needs no change. The first run after deployment restates stored daily history at the local group values without recording the move as adjustments (Q-067). A paid subscription amount is then added alongside the invoiced amount, never in its place (AMD-010, REQ-028). Subs.vwSubsPayments is landed 1:1 in the new Layercake.brnz_subs_payment, a view sums each contact-year's 'Subs Paid GBP' as at the load, and the sum is carried as paid_amount_gbp on the same event that carries the invoiced amount, in silv_event_amount and the silver and gold event tables (ADR-017). The last full Campaign Year totals report the paid amount on events and, separately, the paid amount of contact-years that no event carries. The invoiced amount, amount_status and the daily counts are unchanged. Count-only profiling, coverage, retirement and employer findings queries are delivered as read-only procedures (ADR-003). Employer segmentation is findings only, so no employer objects are created. Every change ships as a framework migration with a tested down script, all objects live in the Layercake schema, and names follow the Phase 1 conventions.",
+  "overview": "Extends the Phase 1 Layercake membership solution so that every membership event (Join, Change, Lapse, Readmission, Renewal) can be segmented by payment method, payer type and concession type, every Join, Renewal and Readmission can carry its contact-year's invoiced amount in GBP, and Practising / Retired is set from a retirement date derived from retired concessions (AMD-001). Subscription invoices, invoice lines, corporate subscriptions and the concession reference are landed 1:1 in bronze from objects other systems own, and the Phase 1 brnz_subs_status gains 'Inv Total Amount' and 'Retired Concession' from Subs.vwSubsMemberStatuses. Invoice lines are landed at the source's ledger-distribution grain, one row per (recid, postingtype, accountdisplayvalue), and every reader takes a transaction's settled amount once per transaction (AMD-002, ADR-006). Silver adds the segment reference lists, an item-code line-type mapping, a currency list and one attributes row per contact per Campaign Year, set from each year's segment invoice. It adds silv_event_amount, which places each contact-year's Inv Total Amount on one event and pairs each event with its own eligible invoice for the invoice checks only, and ten new anomaly types in the existing silv_data_anomaly. A new view derives each contact's retirement date from brnz_subs_status, and the Phase 1 silv_member_base load takes it in place of apuk_retirementdate (ADR-005), so in Phase 1 only results split by membership status change. Four new gold dimensions are added, and the existing silver and gold event tables carry the segment keys, carried flags, subs_amount_gbp, invoiced_subtotal_gbp and amount_status. The daily load is made accurate (AMD-003). On every run, the Phase 1 daily count finds the past dates whose silver inputs changed by comparing the inputs with a stored basis (ADR-007). It recomputes them from 2020-10-01 onward and writes only the differences, so stored daily history always equals a full rebuild. Each change to a date already loaded is recorded in the new Layercake.silv_daily_count_adjustment. Two table functions give the figures as known at any time, and a view lists the adjustments for review (ADR-008). The daily load is then made faster without changing its results (AMD-006). Each measure is counted as the sum of per-contact contributions, guarded by a check that no contact holds overlapping state ranges. A normal run recomputes only the contacts whose inputs changed: it takes out each one's contribution as last applied, worked out from a snapshot of its inputs, and adds its new one (ADR-011). @FullRebuild, @RebuildFrom, a changed reference table and recovery from a run that did not finish still recompute the whole spine. The gold fact_daily_member_count_detail is synced cell by cell, and its id is widened to bigint. The daily counts then gain the three segments (AMD-007): silv_daily_count_detail, its adjustment history, its cell counts, the detail as-known-at function, the review view and fact_daily_member_count_detail add payment_method_id, payer_type_id and concession_type_id to their grain, taken from each contact's attributes for the Campaign Year of the day, while silv_daily_count and every total at the old grain are unchanged. Layercake.usp_run_daily_load runs the segment loads (usp_run_payment_segments, ADR-001) under the same run_id after the Phase 1 gold step and holds the daily count and the gold daily fact back until after them, so one call populates everything and the daily count uses the same run's attributes (ADR-012). The first run after that change is deployed restates stored daily history at the new grain without recording the change of grain as an adjustment (ADR-013). Subs.vwCorpSubscriptions is at subscription-user grain, so a corporate subscription key can repeat: the bronze load lands one copy per key in a fixed order, logs how many source rows it did not land, and does not fail on a repeat (AMD-004, ADR-009, ADR-010). Members' country and region then follow their local group (AMD-008, REQ-027). CE.vwLocalGroup is landed at local group grain beside the unchanged Phase 1 country-grain landing (ADR-014). A local group list and dimension are added, and one view decides each member's local group, country and regions, falling back wholly to the member's own country where the group cannot give them (ADR-016, provisional under Q-068). The existing country and region fields carry the local group's values on every date, closed Campaign Years included. The member's own country and its region are kept as contact_country_id and contact_region, and local_group_id and contact_country_id join the grain of the daily counts and the annual rate base. Gold reaches the group's region through the unchanged country_id and dim_country, which gains a row for each country and region combination a group needs (ADR-015), so Power BI needs no change. The first run after deployment restates stored daily history at the local group values without recording the move as adjustments (Q-067). A paid subscription amount is then added alongside the invoiced amount, never in its place (AMD-010, REQ-028). Subs.vwSubsPayments is landed 1:1 in the new Layercake.brnz_subs_payment, a view sums each contact-year's 'Subs Paid GBP' as at the load, and the sum is carried as paid_amount_gbp on the same event that carries the invoiced amount, in silv_event_amount and the silver and gold event tables (ADR-017). The last full Campaign Year totals report the paid amount on events and, separately, the paid amount of contact-years that no event carries. The invoiced amount, amount_status and the daily counts are unchanged. The paid amount in gold is then made to sum to the Subs payments figures for every Campaign Year (AMD-011, REQ-029 to REQ-032). The paid amount of contact-years that no Join, Renewal or Readmission event carries is worked out in a new silver table and copied to a new gold fact, Layercake.fact_paid_amount_no_event, one row per contact and Campaign Year with the existing segment keys (ADR-018). The Bad Debt Write Off part of the paid amount is carried beside it as paid_bad_debt_write_off_gbp, on events and off them, and the event tables gain amount_campaign_year, so the gold paid amount for a Campaign Year is the events' paid amount by amount Campaign Year plus the no-event fact's. The segment run ends with a check of the gold paid amount against bronze as landed in the same run (ADR-019), and a read-only reconciliation by Campaign Year lets report owners check a report figure. Count-only profiling, coverage, retirement and employer findings queries are delivered as read-only procedures (ADR-003). Employer segmentation is findings only, so no employer objects are created. Every change ships as a framework migration with a tested down script, all objects live in the Layercake schema, and names follow the Phase 1 conventions.",
   "layers": [
     {
       "name": "bronze",
@@ -39,22 +34,22 @@
     {
       "name": "silver",
       "schema": "Layercake",
-      "purpose": "silv_* tables and views: segment reference lists with reserved ids, the line-type mapping, the currency list, the eligible-invoice view, silv_member_year_attributes, silv_event_amount, the derived retirement date view, the new columns on the existing silv_membership_events, anomaly rows in the existing silv_data_anomaly, and the derived date held in the existing silv_member_base.retirement_date. The Phase 1 daily counts (silv_daily_count_detail, silv_daily_count) are corrected for every changed past date on every run. From AMD-007 silv_daily_count_detail carries payment_method_id, payer_type_id and concession_type_id in its grain, from the attributes of each day's Campaign Year, while silv_daily_count keeps its grain. silv_daily_count_adjustment holds their adjustment history at the detail grain, read through the as-known-at functions and the adjustments review view. From AMD-008 silv_ref_local_group and silv_ref_country_region hold the local groups and the country and region combinations they need, vw_silv_contact_local_group decides each member's local group, country and regions, and the member base, member profile, state ranges, events, daily counts and annual rate base carry the local-group country and region with local_group_id, contact_country_id and, where region is stored, contact_region. From AMD-010 vw_silv_contact_year_paid_amount gives each contact-year's paid amount, and silv_event_amount and silv_membership_events carry it as paid_amount_gbp on the event that carries the invoiced amount (ADR-017)."
+      "purpose": "silv_* tables and views: segment reference lists with reserved ids, the line-type mapping, the currency list, the eligible-invoice view, silv_member_year_attributes, silv_event_amount, the derived retirement date view, the new columns on the existing silv_membership_events, anomaly rows in the existing silv_data_anomaly, and the derived date held in the existing silv_member_base.retirement_date. The Phase 1 daily counts (silv_daily_count_detail, silv_daily_count) are corrected for every changed past date on every run. From AMD-007 silv_daily_count_detail carries payment_method_id, payer_type_id and concession_type_id in its grain, from the attributes of each day's Campaign Year, while silv_daily_count keeps its grain. silv_daily_count_adjustment holds their adjustment history at the detail grain, read through the as-known-at functions and the adjustments review view. From AMD-008 silv_ref_local_group and silv_ref_country_region hold the local groups and the country and region combinations they need, vw_silv_contact_local_group decides each member's local group, country and regions, and the member base, member profile, state ranges, events, daily counts and annual rate base carry the local-group country and region with local_group_id, contact_country_id and, where region is stored, contact_region. From AMD-010 vw_silv_contact_year_paid_amount gives each contact-year's paid amount, and silv_event_amount and silv_membership_events carry it as paid_amount_gbp on the event that carries the invoiced amount (ADR-017). From AMD-011 the view also gives the Bad Debt Write Off part, which silv_event_amount and silv_membership_events carry as paid_bad_debt_write_off_gbp; silv_membership_events carries amount_campaign_year; and silv_paid_amount_no_event holds, with its segment values, the paid amount of each contact-year that no Join, Renewal or Readmission event carries (ADR-018)."
     },
     {
       "name": "gold",
       "schema": "Layercake",
-      "purpose": "dim_payment_method, dim_payer_type, dim_currency and dim_concession_type copied from silver, and the new keys, flags and GBP amount measures on the existing fact_membership_events. fact_annual_rate_base keeps its segment-free grain (Q-007); its Practising / Retired split changes through the Phase 1 load (REQ-017). fact_daily_member_count_detail is synced from silver cell by cell and its id is widened from int to bigint (REQ-025). From AMD-007 it gains payment_method_id, payer_type_id and concession_type_id in its grain, holding the dim_payment_method, dim_payer_type and dim_concession_type keys, so a report needs to sum over them to get the old grain (REQ-026). From AMD-008 dim_local_group is added, dim_country gains the country and region combination rows (ADR-015), and fact_daily_member_count_detail, fact_membership_events and fact_annual_rate_base gain local_group_id and contact_country_id, with country_id pointing at the dim_country row that gives the member's region by local group (REQ-027). From AMD-010 fact_membership_events gains paid_amount_gbp, an additive GBP measure copied from silver beside the invoiced amount (REQ-028)."
+      "purpose": "dim_payment_method, dim_payer_type, dim_currency and dim_concession_type copied from silver, and the new keys, flags and GBP amount measures on the existing fact_membership_events. fact_annual_rate_base keeps its segment-free grain (Q-007); its Practising / Retired split changes through the Phase 1 load (REQ-017). fact_daily_member_count_detail is synced from silver cell by cell and its id is widened from int to bigint (REQ-025). From AMD-007 it gains payment_method_id, payer_type_id and concession_type_id in its grain, holding the dim_payment_method, dim_payer_type and dim_concession_type keys, so a report needs to sum over them to get the old grain (REQ-026). From AMD-008 dim_local_group is added, dim_country gains the country and region combination rows (ADR-015), and fact_daily_member_count_detail, fact_membership_events and fact_annual_rate_base gain local_group_id and contact_country_id, with country_id pointing at the dim_country row that gives the member's region by local group (REQ-027). From AMD-010 fact_membership_events gains paid_amount_gbp, an additive GBP measure copied from silver beside the invoiced amount (REQ-028). From AMD-011 fact_membership_events gains paid_bad_debt_write_off_gbp and amount_campaign_year, and the new fact_paid_amount_no_event holds the paid amount on no event at contact-year grain with the existing segment keys, copied from silver (ADR-018). The gold paid amount for a Campaign Year is the events' paid_amount_gbp by amount_campaign_year plus the no-event fact's by campaign_year, and it equals the source total as at the load (REQ-029)."
     },
     {
       "name": "reporting queries",
       "schema": "Layercake",
-      "purpose": "usp_profile_* and usp_report_* read-only procedures that return aggregates only (counts, sums, rates) for profiling, coverage, retirement comparison and employer findings. From AMD-010 the last full Campaign Year totals also return the total paid amount and the paid amount on no event (REQ-028)."
+      "purpose": "usp_profile_* and usp_report_* read-only procedures that return aggregates only (counts, sums, rates) for profiling, coverage, retirement comparison and employer findings. From AMD-010 the last full Campaign Year totals also return the total paid amount and the paid amount on no event (REQ-028). From AMD-011 usp_report_paid_amount_reconciliation gives report owners the paid amount by Campaign Year as landed, carried on events, carried by no event and as Bad Debt Write Off (REQ-032)."
     },
     {
       "name": "load logging",
       "schema": "Layercake",
-      "purpose": "Every load records start, row counts and outcome in Layercake.etl_run_log through the existing Layercake.usp_etl_log_start and Layercake.usp_etl_log_end (project override of base standards 3). The Phase 1 daily count control tables etl_daily_count_loaded and etl_daily_count_pending_rebuild stay; the pending-rebuild table becomes a diagnostic only. etl_daily_count_input_basis is added to hold the daily count's silver inputs as last applied (ADR-007). From AMD-006 it is joined by the snapshot tables etl_daily_count_applied_contact, etl_daily_count_applied_state_range, etl_daily_count_applied_payment and etl_daily_count_applied_event, and by etl_daily_count_cell_contacts (ADR-011). From AMD-007 etl_daily_count_applied_attribute holds each contact's attributes as last applied, and etl_daily_count_cell_contacts carries the three segment columns. From AMD-008 the snapshot also holds each contact's local group, own country and own-country region as last applied, and etl_daily_count_input_basis holds a 'local_group_restatement' marker until the first run after deployment completes. The daily count logs its contacts recomputed and its path as etl_progress_log sub-steps."
+      "purpose": "Every load records start, row counts and outcome in Layercake.etl_run_log through the existing Layercake.usp_etl_log_start and Layercake.usp_etl_log_end (project override of base standards 3). The Phase 1 daily count control tables etl_daily_count_loaded and etl_daily_count_pending_rebuild stay; the pending-rebuild table becomes a diagnostic only. etl_daily_count_input_basis is added to hold the daily count's silver inputs as last applied (ADR-007). From AMD-006 it is joined by the snapshot tables etl_daily_count_applied_contact, etl_daily_count_applied_state_range, etl_daily_count_applied_payment and etl_daily_count_applied_event, and by etl_daily_count_cell_contacts (ADR-011). From AMD-007 etl_daily_count_applied_attribute holds each contact's attributes as last applied, and etl_daily_count_cell_contacts carries the three segment columns. From AMD-008 the snapshot also holds each contact's local group, own country and own-country region as last applied, and etl_daily_count_input_basis holds a 'local_group_restatement' marker until the first run after deployment completes. The daily count logs its contacts recomputed and its path as etl_progress_log sub-steps. From AMD-011 usp_check_gold_paid_amount logs the gold paid amount check as its own etl_run_log step (ADR-019)."
     },
     {
       "name": "control",
@@ -1218,7 +1213,7 @@
       "name": "Layercake.silv_membership_events",
       "kind": "table",
       "load_pattern": "scd1",
-      "description": "Existing Phase 1 table; row count, event_nk and event_id are unchanged. MOD-007 added seventeen columns. MOD-012 drops eight of them through a change script: subs_amount, fee_amount, invoiced_subtotal, credited_amount, currency_id, fee_amount_gbp, credited_amount_gbp and net_amount_gbp, which Subs.vwSubsMemberStatuses cannot supply (Q-038, Mike, 2026-11-06). They hold only nulls, because no load has written them, and the down script adds them back as MOD-007 built them. The nine segment and amount columns below remain: keys and flags not null with default 0; amounts and amount_status nullable and null on Change and Lapse. Their values are written by usp_load_silv_membership_events_segments. membership_status_id is still set by the Phase 1 load, now from the derived retirement date (REQ-017). MOD-032 (REQ-027): country_id carries the member's country by local group, and local_group_id and contact_country_id (int not null) are added through a change script, the existing rows taking 0 and their country_id until the next run. All three are written by the Phase 1 events load. Row count, event_nk and event_id are unchanged (RULE-177). The down script drops the two columns. MOD-034 (REQ-028) adds paid_amount_gbp decimal(19,4) null through a change script, written by usp_load_silv_membership_events_segments: the paid amount on the event that carries the invoiced amount, null on every other event, Change and Lapse included. Every existing column keeps its name and data type, and row count, event_nk and event_id are unchanged (RULE-188). It is not a daily count input. MOD-034's down script drops the column.",
+      "description": "Existing Phase 1 table; row count, event_nk and event_id are unchanged. MOD-007 added seventeen columns. MOD-012 drops eight of them through a change script: subs_amount, fee_amount, invoiced_subtotal, credited_amount, currency_id, fee_amount_gbp, credited_amount_gbp and net_amount_gbp, which Subs.vwSubsMemberStatuses cannot supply (Q-038, Mike, 2026-11-06). They hold only nulls, because no load has written them, and the down script adds them back as MOD-007 built them. The nine segment and amount columns below remain: keys and flags not null with default 0; amounts and amount_status nullable and null on Change and Lapse. Their values are written by usp_load_silv_membership_events_segments. membership_status_id is still set by the Phase 1 load, now from the derived retirement date (REQ-017). MOD-032 (REQ-027): country_id carries the member's country by local group, and local_group_id and contact_country_id (int not null) are added through a change script, the existing rows taking 0 and their country_id until the next run. All three are written by the Phase 1 events load. Row count, event_nk and event_id are unchanged (RULE-177). The down script drops the two columns. MOD-034 (REQ-028) adds paid_amount_gbp decimal(19,4) null through a change script, written by usp_load_silv_membership_events_segments: the paid amount on the event that carries the invoiced amount, null on every other event, Change and Lapse included. Every existing column keeps its name and data type, and row count, event_nk and event_id are unchanged (RULE-188). It is not a daily count input. MOD-034's down script drops the column. MOD-036 (REQ-029, REQ-030) adds paid_bad_debt_write_off_gbp decimal(19,4) null and amount_campaign_year int null through a change script, both written by usp_load_silv_membership_events_segments from silv_event_amount: on Join, Renewal and Readmission the event's Bad Debt Write Off amount (null where paid_amount_gbp is null) and its amount Campaign Year; null in both on Change and Lapse. Silver carries amount_campaign_year so that gold keeps copying silver by event_id (ADR-001). Every existing column keeps its name and data type, row count, event_nk and event_id are unchanged (RULE-197), and neither column is a daily count input. MOD-036's down script drops both.",
       "requirement_ids": [
         "REQ-005",
         "REQ-006",
@@ -1226,7 +1221,9 @@
         "REQ-011",
         "REQ-017",
         "REQ-027",
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
       ],
       "columns": [
         {
@@ -1311,6 +1308,20 @@
           "nullable": true,
           "key": "none",
           "description": "REQ-028: copied from silv_event_amount by event_nk on Join, Renewal and Readmission; null on Change and Lapse (RULE-185)"
+        },
+        {
+          "name": "paid_bad_debt_write_off_gbp",
+          "data_type": "decimal(19,4)",
+          "nullable": true,
+          "key": "none",
+          "description": "REQ-030: copied from silv_event_amount by event_nk on Join, Renewal and Readmission; null on Change and Lapse and wherever paid_amount_gbp is null (RULE-200)"
+        },
+        {
+          "name": "amount_campaign_year",
+          "data_type": "int",
+          "nullable": true,
+          "key": "none",
+          "description": "REQ-029: silv_event_amount.amount_campaign_year by event_nk on Join, Renewal and Readmission; null on Change and Lapse (RULE-196)"
         }
       ]
     },
@@ -1318,7 +1329,7 @@
       "name": "Layercake.fact_membership_events",
       "kind": "table",
       "load_pattern": "scd1",
-      "description": "Existing Phase 1 gold fact; row count and event_id are unchanged. MOD-007 added the same seventeen columns as on silv_membership_events; MOD-012 drops the same eight through a change script (Q-038), and the down script adds them back. The nine segment and amount columns below remain, with the same types, defaults and nullability as in silver. Keys resolve to the gold dimensions; the two GBP amounts are additive measures. Values are written by usp_load_fact_membership_events_segments; membership_status_id still comes from the Phase 1 gold load. MOD-032 (REQ-027) adds local_group_id and contact_country_id (int not null; keys of dim_local_group and dim_country, with no foreign keys) through a change script. country_id keeps its name and type and holds the dim_country id for the member's region by local group (gold country by local group pattern, ADR-015); contact_country_id reaches the own-country regions. Every existing column keeps its name and type (RULE-180). The down script drops the two columns. MOD-034 (REQ-028, RULE-190) adds paid_amount_gbp decimal(19,4) null through a change script, an additive measure copied from silver by usp_load_fact_membership_events_segments. Every existing column keeps its name and type, and the existing grants cover the new column. MOD-034's down script drops it.",
+      "description": "Existing Phase 1 gold fact; row count and event_id are unchanged. MOD-007 added the same seventeen columns as on silv_membership_events; MOD-012 drops the same eight through a change script (Q-038), and the down script adds them back. The nine segment and amount columns below remain, with the same types, defaults and nullability as in silver. Keys resolve to the gold dimensions; the two GBP amounts are additive measures. Values are written by usp_load_fact_membership_events_segments; membership_status_id still comes from the Phase 1 gold load. MOD-032 (REQ-027) adds local_group_id and contact_country_id (int not null; keys of dim_local_group and dim_country, with no foreign keys) through a change script. country_id keeps its name and type and holds the dim_country id for the member's region by local group (gold country by local group pattern, ADR-015); contact_country_id reaches the own-country regions. Every existing column keeps its name and type (RULE-180). The down script drops the two columns. MOD-034 (REQ-028, RULE-190) adds paid_amount_gbp decimal(19,4) null through a change script, an additive measure copied from silver by usp_load_fact_membership_events_segments. Every existing column keeps its name and type, and the existing grants cover the new column. MOD-034's down script drops it. MOD-036 (REQ-029, REQ-030, RULE-196, RULE-200) adds paid_bad_debt_write_off_gbp decimal(19,4) null, an additive measure, and amount_campaign_year int null, a dim_campaign_year key with no foreign key, through a change script; usp_load_fact_membership_events_segments copies both from silver by event_id. Paid amounts (paid_amount_gbp, paid_bad_debt_write_off_gbp) are summed by amount_campaign_year, together with fact_paid_amount_no_event by campaign_year, to give the gold paid amount for a Campaign Year; every other measure and report keeps grouping by campaign_year. Every existing column keeps its name and type, and the existing grants cover the new columns. MOD-036's down script drops both.",
       "requirement_ids": [
         "REQ-005",
         "REQ-006",
@@ -1326,7 +1337,9 @@
         "REQ-011",
         "REQ-017",
         "REQ-027",
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
       ],
       "columns": [
         {
@@ -1406,6 +1419,20 @@
           "nullable": true,
           "key": "none",
           "description": "REQ-028: additive measure copied from silv_membership_events by event_id (RULE-190)"
+        },
+        {
+          "name": "paid_bad_debt_write_off_gbp",
+          "data_type": "decimal(19,4)",
+          "nullable": true,
+          "key": "none",
+          "description": "REQ-030: additive measure copied from silv_membership_events by event_id; same sum and number of non-null values as silver (RULE-200)"
+        },
+        {
+          "name": "amount_campaign_year",
+          "data_type": "int",
+          "nullable": true,
+          "key": "none",
+          "description": "REQ-029: copied from silv_membership_events by event_id; dim_campaign_year key with no foreign key; null on Change and Lapse. The year paid amounts count under in gold (RULE-196)"
         }
       ]
     },
@@ -1444,7 +1471,7 @@
       "name": "Layercake.silv_event_amount",
       "kind": "table",
       "load_pattern": "full",
-      "description": "One row per Join, Renewal and Readmission event in silv_membership_events (ADR-002): its amount Campaign Year; its amount (subs_amount_gbp, invoiced_subtotal_gbp) and amount_status, taken from brnz_subs_status and placed on one event per contact and amount Campaign Year; and its matched eligible invoice and match outcome, kept for the REQ-009 invoice checks only and never used for the amount (Q-042). Holds no invoice-currency amount, fee, credit, net amount or currency (Q-038). Loaded by recomputing and writing only differences. MOD-034 (REQ-028, ADR-017) adds paid_amount_gbp through a change script: the contact-year's paid amount on the same event that carries the invoiced amount, null on the others. Rows existing at deployment hold null until the next load fills them. Every other column, the row set and the check constraint on amount_status are unchanged, and the down script drops the column.",
+      "description": "One row per Join, Renewal and Readmission event in silv_membership_events (ADR-002): its amount Campaign Year; its amount (subs_amount_gbp, invoiced_subtotal_gbp) and amount_status, taken from brnz_subs_status and placed on one event per contact and amount Campaign Year; and its matched eligible invoice and match outcome, kept for the REQ-009 invoice checks only and never used for the amount (Q-042). Holds no invoice-currency amount, fee, credit, net amount or currency (Q-038). Loaded by recomputing and writing only differences. MOD-034 (REQ-028, ADR-017) adds paid_amount_gbp through a change script: the contact-year's paid amount on the same event that carries the invoiced amount, null on the others. Rows existing at deployment hold null until the next load fills them. Every other column, the row set and the check constraint on amount_status are unchanged, and the down script drops the column. MOD-036 (REQ-030, RULE-199, RULE-200) adds paid_bad_debt_write_off_gbp decimal(19,4) null through a change script: the Bad Debt Write Off part of the carrying event's paid_amount_gbp, null exactly where paid_amount_gbp is null. Rows existing at deployment hold null until the next load fills them. Its rows define which contact-years an event carries, so usp_load_silv_paid_amount_no_event reads it, as committed earlier in the same run, to find the contact-years no event carries (RULE-193). MOD-036's down script drops the column.",
       "columns": [
         {
           "name": "event_nk",
@@ -1545,25 +1572,35 @@
           "nullable": true,
           "key": "none",
           "description": "REQ-028: vw_silv_contact_year_paid_amount.paid_amount_gbp for the event's contact_no and amount_campaign_year, on the amount event (RULE-098 order) only; null on every other event and where the view has no row (RULE-185, RULE-186). Rounded to 4 dp when stored. Never from brnz_subs_status, the invoices or the invoice lines (RULE-188)"
+        },
+        {
+          "name": "paid_bad_debt_write_off_gbp",
+          "data_type": "decimal(19,4)",
+          "nullable": true,
+          "key": "none",
+          "description": "REQ-030: vw_silv_contact_year_paid_amount.paid_bad_debt_write_off_gbp for the event's contact_no and amount_campaign_year, on the carrying event only, rounded to 4 dp when stored as paid_amount_gbp is; 0.00 where the contact-year has payment rows but none is Bad Debt Write Off; null exactly where paid_amount_gbp is null (RULE-200)"
         }
       ],
       "requirement_ids": [
         "REQ-008",
         "REQ-009",
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
       ]
     },
     {
       "name": "Layercake.usp_load_silv_event_amount",
       "kind": "procedure",
       "load_pattern": "n/a",
-      "description": "Recomputes every Join, Renewal and Readmission event following the event amounts, amount_status and invoice match patterns: amount Campaign Year (RULE-032); the one amount event per contact and amount Campaign Year (RULE-098); its amounts from the live brnz_subs_status row (RULE-033, RULE-035, RULE-040, RULE-041); amount_status (RULE-088); and the date-order invoice match (RULE-084 to RULE-086, RULE-089). Never reads invoice or line amounts. Writes only differences: new events inserted, changed rows updated, rows for events that no longer exist deleted. Logged. MOD-034 changes it (REQ-028, ADR-017): the event it chooses as the amount event by RULE-098's order alone (Readmission, Renewal, Join, earliest event_date, lowest event_id), decided independently of the status row and never from amount_status, also takes paid_amount_gbp from vw_silv_contact_year_paid_amount for its contact_no and amount Campaign Year, null where the view has no row. Every other event gets null. So a contact-year with payments but no live status row, or a null inv_total_amount, still has its paid amount on that event, while its invoiced amounts stay null and its amount_status stays 'No invoice' (RULE-185, Q-071). A difference in paid_amount_gbp alone updates the row, so a later payment restates the same event in place (RULE-189). The amount Campaign Year, the invoiced amounts, amount_status and the invoice match are unchanged (RULE-188). The down script restores the MOD-010 definition.",
+      "description": "Recomputes every Join, Renewal and Readmission event following the event amounts, amount_status and invoice match patterns: amount Campaign Year (RULE-032); the one amount event per contact and amount Campaign Year (RULE-098); its amounts from the live brnz_subs_status row (RULE-033, RULE-035, RULE-040, RULE-041); amount_status (RULE-088); and the date-order invoice match (RULE-084 to RULE-086, RULE-089). Never reads invoice or line amounts. Writes only differences: new events inserted, changed rows updated, rows for events that no longer exist deleted. Logged. MOD-034 changes it (REQ-028, ADR-017): the event it chooses as the amount event by RULE-098's order alone (Readmission, Renewal, Join, earliest event_date, lowest event_id), decided independently of the status row and never from amount_status, also takes paid_amount_gbp from vw_silv_contact_year_paid_amount for its contact_no and amount Campaign Year, null where the view has no row. Every other event gets null. So a contact-year with payments but no live status row, or a null inv_total_amount, still has its paid amount on that event, while its invoiced amounts stay null and its amount_status stays 'No invoice' (RULE-185, Q-071). A difference in paid_amount_gbp alone updates the row, so a later payment restates the same event in place (RULE-189). The amount Campaign Year, the invoiced amounts, amount_status and the invoice match are unchanged (RULE-188). The down script restores the MOD-010 definition. MOD-036 changes it again (REQ-030, RULE-200): the same carrying event also takes paid_bad_debt_write_off_gbp from vw_silv_contact_year_paid_amount for its contact_no and amount Campaign Year, rounded to 4 dp as paid_amount_gbp is, and every other event gets null, so it is null exactly where paid_amount_gbp is null. A difference in it alone updates the row, so a change to a payment row's Payment Status restates the same event in place (AC-030-04). The carrier, paid_amount_gbp, the invoiced amounts, amount_status and the invoice match are unchanged, and MOD-036's down script restores the MOD-034 definition.",
       "requirement_ids": [
         "REQ-008",
         "REQ-009",
         "REQ-011",
         "REQ-016",
-        "REQ-028"
+        "REQ-028",
+        "REQ-030"
       ]
     },
     {
@@ -1580,41 +1617,47 @@
       "name": "Layercake.usp_load_silv_membership_events_segments",
       "kind": "procedure",
       "load_pattern": "n/a",
-      "description": "Writes the new columns on silv_membership_events (ADR-001). Keys and carried flags come from the silv_member_year_attributes row for the contact and the event's segment Campaign Year (RULE-017), or 0 where there is no row. Join, Renewal and Readmission take subs_amount_gbp, invoiced_subtotal_gbp and amount_status from silv_event_amount by event_nk; Change and Lapse get nulls. Updates only rows whose new-column values differ. Never inserts or deletes events, and never touches Phase 1 columns. Logged. MOD-034 (REQ-028): Join, Renewal and Readmission also take paid_amount_gbp from silv_event_amount by event_nk, and Change and Lapse get null; a difference in it alone updates the row. Nothing else changes, and the down script restores the MOD-012 definition.",
+      "description": "Writes the new columns on silv_membership_events (ADR-001). Keys and carried flags come from the silv_member_year_attributes row for the contact and the event's segment Campaign Year (RULE-017), or 0 where there is no row. Join, Renewal and Readmission take subs_amount_gbp, invoiced_subtotal_gbp and amount_status from silv_event_amount by event_nk; Change and Lapse get nulls. Updates only rows whose new-column values differ. Never inserts or deletes events, and never touches Phase 1 columns. Logged. MOD-034 (REQ-028): Join, Renewal and Readmission also take paid_amount_gbp from silv_event_amount by event_nk, and Change and Lapse get null; a difference in it alone updates the row. Nothing else changes, and the down script restores the MOD-012 definition. MOD-036 (REQ-029, REQ-030): Join, Renewal and Readmission also take paid_bad_debt_write_off_gbp and amount_campaign_year from silv_event_amount by event_nk, and Change and Lapse get null in both; a difference in either alone updates the row. Nothing else changes, and MOD-036's down script restores the MOD-034 definition.",
       "requirement_ids": [
         "REQ-005",
         "REQ-006",
         "REQ-008",
         "REQ-011",
         "REQ-016",
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
       ]
     },
     {
       "name": "Layercake.usp_load_fact_membership_events_segments",
       "kind": "procedure",
       "load_pattern": "n/a",
-      "description": "Copies the new columns from silv_membership_events onto fact_membership_events by event_id, updating only rows that differ. It then runs the extended silver-to-gold check: equal row counts by payment_method_id, equal counts by amount_status, and equal sums of subs_amount_gbp and invoiced_subtotal_gbp (RULE-019, AC-008-11). A failed check fails the load. Logged. MOD-034 (REQ-028, RULE-190): it also copies paid_amount_gbp by event_id, and the check also requires an equal sum of paid_amount_gbp and an equal number of events with a non-null paid_amount_gbp in silver and gold. Nothing else changes, and the down script restores the MOD-012 definition.",
+      "description": "Copies the new columns from silv_membership_events onto fact_membership_events by event_id, updating only rows that differ. It then runs the extended silver-to-gold check: equal row counts by payment_method_id, equal counts by amount_status, and equal sums of subs_amount_gbp and invoiced_subtotal_gbp (RULE-019, AC-008-11). A failed check fails the load. Logged. MOD-034 (REQ-028, RULE-190): it also copies paid_amount_gbp by event_id, and the check also requires an equal sum of paid_amount_gbp and an equal number of events with a non-null paid_amount_gbp in silver and gold. Nothing else changes, and the down script restores the MOD-012 definition. MOD-036 (REQ-029, REQ-030, RULE-200): it also copies paid_bad_debt_write_off_gbp and amount_campaign_year by event_id, and the check also requires an equal sum of paid_bad_debt_write_off_gbp and an equal number of events with a non-null paid_bad_debt_write_off_gbp in silver and gold. Nothing else changes, and MOD-036's down script restores the MOD-034 definition.",
       "requirement_ids": [
         "REQ-005",
         "REQ-006",
         "REQ-008",
         "REQ-011",
         "REQ-016",
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
       ]
     },
     {
       "name": "Layercake.usp_run_payment_segments",
       "kind": "procedure",
       "load_pattern": "n/a",
-      "description": "Runs the solution's loads in dependency order after the Phase 1 run: bronze loads; the line-type and currency lists and concession reference; the gold dimensions; member-year attributes; event amounts; the segment and invoice anomalies; the silver event columns; the gold fact columns. It stops at the first failure, which that load has already logged, and re-raises it. Since MOD-023 it is called by Layercake.usp_run_daily_load under the daily run's run_id, so nobody schedules it; since MOD-029 that call comes after the Phase 1 gold step and before the daily count, which then uses the attributes it loaded (ADR-012). It stays callable on its own for a segment-only rerun (RULE-126); if a call on its own changes attributes, the next usp_run_daily_load brings the daily count into line through the changed-contacts path (RULE-159). Its definition was unchanged by MOD-023 to MOD-032. MOD-035 (REQ-028, RULE-183) adds Layercake.usp_load_brnz_subs_payment to its bronze loads, under the same run_id, so the payments are landed before the event amounts read them and inside every usp_run_daily_load, and a failure in that load fails the run like any other (RULE-125). Its parameters, logging, failure handling and the order of the other loads are unchanged, and the down script restores the MOD-016 definition.",
+      "description": "Runs the solution's loads in dependency order after the Phase 1 run: bronze loads; the line-type and currency lists and concession reference; the gold dimensions; member-year attributes; event amounts; the segment and invoice anomalies; the silver event columns; the gold fact columns. It stops at the first failure, which that load has already logged, and re-raises it. Since MOD-023 it is called by Layercake.usp_run_daily_load under the daily run's run_id, so nobody schedules it; since MOD-029 that call comes after the Phase 1 gold step and before the daily count, which then uses the attributes it loaded (ADR-012). It stays callable on its own for a segment-only rerun (RULE-126); if a call on its own changes attributes, the next usp_run_daily_load brings the daily count into line through the changed-contacts path (RULE-159). Its definition was unchanged by MOD-023 to MOD-032. MOD-035 (REQ-028, RULE-183) adds Layercake.usp_load_brnz_subs_payment to its bronze loads, under the same run_id, so the payments are landed before the event amounts read them and inside every usp_run_daily_load, and a failure in that load fails the run like any other (RULE-125). Its parameters, logging, failure handling and the order of the other loads are unchanged, and the down script restores the MOD-016 definition. MOD-037 (REQ-029, REQ-031, ADR-018, ADR-019) adds three steps under the same run_id: Layercake.usp_load_silv_paid_amount_no_event straight after the event amount load, so it reads silv_event_amount as committed in the same run; Layercake.usp_load_fact_paid_amount_no_event straight after the gold event segment load; and Layercake.usp_check_gold_paid_amount as its last step, after every load. A failed check therefore fails this procedure, and so usp_run_daily_load before the daily count and the gold daily fact, which the next successful run brings up to date. Its parameters, logging, failure handling and the order of the other loads are unchanged, and MOD-037's down script restores the MOD-035 definition.",
       "requirement_ids": [
         "REQ-001",
         "REQ-016",
         "REQ-021",
         "REQ-026",
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-031"
       ]
     },
     {
@@ -3654,9 +3697,13 @@
       "name": "Layercake.vw_silv_contact_year_paid_amount",
       "kind": "view",
       "load_pattern": "n/a",
-      "description": "One row per contact_no and campaign_year that has at least one live brnz_subs_payment row (_is_deleted = 0) with a non-NULL campaign_year (RULE-184, ADR-017). paid_amount_gbp is the sum of subs_paid_gbp over those rows as the source gives them, at full source precision: no floor at 0, so reversals reduce it and a negative total stays negative; rows on 'Fully Credited' invoices add their source 0; Bad Debt Write Off rows are summed with no special treatment; no 'Trans Date' or 'Trans Date Adj' filter (RULE-189). A row whose subs_paid_gbp is NULL adds nothing, so a contact-year whose rows are all NULL or net to 0 gives 0.00, not NULL. A contact-year with no live row has no row here. Rows with a NULL campaign_year are not in the view and are carried by no event (RULE-187). Read by usp_load_silv_event_amount and usp_report_last_full_year_totals, so both use one definition. Internal; no grant.",
+      "description": "One row per contact_no and campaign_year that has at least one live brnz_subs_payment row (_is_deleted = 0) with a non-NULL campaign_year (RULE-184, ADR-017). paid_amount_gbp is the sum of subs_paid_gbp over those rows as the source gives them, at full source precision: no floor at 0, so reversals reduce it and a negative total stays negative; rows on 'Fully Credited' invoices add their source 0; Bad Debt Write Off rows are summed with no special treatment; no 'Trans Date' or 'Trans Date Adj' filter (RULE-189). A row whose subs_paid_gbp is NULL adds nothing, so a contact-year whose rows are all NULL or net to 0 gives 0.00, not NULL. A contact-year with no live row has no row here. Rows with a NULL campaign_year are not in the view and are carried by no event (RULE-187). Read by usp_load_silv_event_amount and usp_report_last_full_year_totals, so both use one definition. Internal; no grant. MOD-036 (REQ-030, RULE-199) adds paid_bad_debt_write_off_gbp: the sum of subs_paid_gbp over the same rows whose payment_status is 'Bad Debt Write Off' as the database collation compares it, 0.00 where there are none, at full source precision. A contact-year that mixes Bad Debt Write Off with other payments is split row by row, and paid_amount_gbp still includes the Bad Debt Write Off rows. There is no flag. Its rows and existing columns are unchanged. From AMD-011 it is also read by usp_load_silv_paid_amount_no_event, usp_check_gold_paid_amount and usp_report_paid_amount_reconciliation, so the events, the no-event amount, the check and the reconciliation share one definition. MOD-036's down script restores the MOD-034 definition.",
       "requirement_ids": [
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-030",
+        "REQ-031",
+        "REQ-032"
       ],
       "columns": [
         {
@@ -3679,7 +3726,284 @@
           "nullable": false,
           "key": "none",
           "description": "Sum of subs_paid_gbp over the contact-year's live rows (RULE-184)"
+        },
+        {
+          "name": "paid_bad_debt_write_off_gbp",
+          "data_type": "numeric(38,6)",
+          "nullable": false,
+          "key": "none",
+          "description": "REQ-030: sum of subs_paid_gbp over the contact-year's live rows whose payment_status is 'Bad Debt Write Off'; 0.00 where there are none (RULE-199)"
         }
+      ]
+    },
+    {
+      "name": "Layercake.silv_paid_amount_no_event",
+      "kind": "table",
+      "load_pattern": "full",
+      "description": "The paid amount that no Join, Renewal or Readmission event carries, one row per contact_no and campaign_year (REQ-029, RULE-193, ADR-018). The rows are exactly the contact-years of vw_silv_contact_year_paid_amount that have no silv_event_amount row with the same contact_no and amount_campaign_year. They are never decided from amount_status or from a null paid_amount_gbp, because a carrier with no payment rows is still a carrier. A contact-year whose rows net to 0 is a row with 0.00. Payment rows with no Campaign Year are not held. Carries the silver segment values of RULE-195 (Q-077) and both amounts at gold's stored precision. Recomputed in full on every run by usp_load_silv_paid_amount_no_event and written as differences. Internal; no grant. Clustered primary key on (contact_no, campaign_year).",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ],
+      "columns": [
+        {
+          "name": "contact_no",
+          "data_type": "nvarchar(200)",
+          "nullable": false,
+          "key": "pk",
+          "description": "vw_silv_contact_year_paid_amount.contact_no; same type as silv_member_base.contact_no"
+        },
+        {
+          "name": "campaign_year",
+          "data_type": "int",
+          "nullable": false,
+          "key": "pk",
+          "description": "vw_silv_contact_year_paid_amount.campaign_year; never null"
+        },
+        {
+          "name": "paid_amount_gbp",
+          "data_type": "decimal(19,4)",
+          "nullable": false,
+          "key": "none",
+          "description": "The view's paid_amount_gbp, rounded to 4 dp as usp_load_silv_event_amount stores a carrier's; 0.00 where the rows net to 0 (RULE-194)"
+        },
+        {
+          "name": "paid_bad_debt_write_off_gbp",
+          "data_type": "decimal(19,4)",
+          "nullable": false,
+          "key": "none",
+          "description": "The view's paid_bad_debt_write_off_gbp, rounded the same way; 0.00 where no row is Bad Debt Write Off (RULE-199, RULE-200)"
+        },
+        {
+          "name": "payment_method_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "silv_member_year_attributes.payment_method_id for the contact and campaign_year, carried or not; 0 Unknown where there is no row"
+        },
+        {
+          "name": "payer_type_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "Same attributes row; 0 Unknown where there is none"
+        },
+        {
+          "name": "concession_type_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "Same attributes row; 0 Unknown where there is none"
+        },
+        {
+          "name": "country_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "vw_silv_contact_local_group.country_id (silv_ref_country id of the country by local group); 0 where the contact is not in the view"
+        },
+        {
+          "name": "local_group_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "vw_silv_contact_local_group.local_group_id; 0 where the contact is not in the view; never -2"
+        },
+        {
+          "name": "contact_country_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "vw_silv_contact_local_group.contact_country_id (own country); 0 where the contact is not in the view"
+        },
+        {
+          "name": "grade_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "silv_ref_membership_grade id as the Phase 1 events load sets it for an event dated the Campaign Year's campaign_year_start: Qualified when silv_member_base.election_date is on or before it, otherwise Candidate (Q-082); 0 N/A where the contact has no silv_member_base row"
+        },
+        {
+          "name": "membership_status_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "silv_ref_membership_status id: Retired when silv_member_base.retirement_date (the derived date, REQ-017) is on or before campaign_year_start, otherwise Practising; 0 N/A where the contact has no silv_member_base row"
+        },
+        {
+          "name": "load_id",
+          "data_type": "bigint",
+          "nullable": false,
+          "key": "none",
+          "description": "Layercake.etl_run_log.log_id of the load that last wrote the row"
+        },
+        {
+          "name": "created_at",
+          "data_type": "datetime2(3)",
+          "nullable": false,
+          "key": "none"
+        },
+        {
+          "name": "updated_at",
+          "data_type": "datetime2(3)",
+          "nullable": false,
+          "key": "none"
+        }
+      ]
+    },
+    {
+      "name": "Layercake.usp_load_silv_paid_amount_no_event",
+      "kind": "procedure",
+      "load_pattern": "n/a",
+      "description": "Recomputes silv_paid_amount_no_event (REQ-029, REQ-030, ADR-018). It takes every contact-year of vw_silv_contact_year_paid_amount that has no silv_event_amount row with the same contact_no and amount_campaign_year, reading silv_event_amount as committed earlier in the same run (RULE-193). Both amounts are the view's, rounded to 4 dp as usp_load_silv_event_amount stores a carrier's paid amount (RULE-194, RULE-199). Payment method, payer type and concession type come from the contact's silv_member_year_attributes row for the Campaign Year, carried or not, or 0 Unknown where there is none. Country, local group and own country come from vw_silv_contact_local_group, or 0 for all three where the contact is not in it. Grade and membership status follow the Phase 1 event rules as at the Campaign Year's ref_campaign_year_config.campaign_year_start, from the contact's silv_member_base row (election_date and the derived retirement_date), or 0 for both where there is none (RULE-195, Q-077, Q-082). A campaign_year with no ref_campaign_year_config row fails the load: it logs Failed with a message naming the year, re-raises and changes nothing, as the attributes load does. It inserts new contact-years, updates rows whose values differ (refreshing updated_at and load_id, keeping created_at), deletes rows no longer derived, for example when a Join, Renewal or Readmission now carries the amount, and leaves unchanged rows untouched, so a rerun on unchanged data logs 0, 0, 0 (AC-029-06). No history is kept. Signature @run_id uniqueidentifier = NULL. Logged as layer 'silver', step 'silv_paid_amount_no_event', with standard error handling. Run by usp_run_payment_segments straight after the event amount load.",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030",
+        "REQ-016"
+      ]
+    },
+    {
+      "name": "Layercake.fact_paid_amount_no_event",
+      "kind": "table",
+      "load_pattern": "full",
+      "description": "Gold fact of the paid amount that no Join, Renewal or Readmission event carries, one row per contact_no and campaign_year, copied from silv_paid_amount_no_event (REQ-029, REQ-030, RULE-193 to RULE-195, ADR-018). The gold paid amount for Campaign Year Y is the sum of fact_membership_events.paid_amount_gbp over events with amount_campaign_year Y plus the sum of paid_amount_gbp here over rows with campaign_year Y, and equals the live bronze total for Y as at the load (RULE-196). paid_bad_debt_write_off_gbp is added the same way to show or leave out Bad Debt Write Off (RULE-201). Keys resolve to dim_payment_method, dim_payer_type, dim_concession_type, dim_country (country_id and contact_country_id), dim_local_group, dim_membership_grade, dim_membership_status and dim_campaign_year. No foreign key constraints are declared, as on the segment columns of fact_membership_events, and the tests check 0 orphans (AC-029-09). Gender, event type, assessment route, RPQ variant and HPB are not keys, so a slice by them leaves this amount out of the sliced rows but not out of the total (RULE-198). Clustered primary key on (contact_no, campaign_year). SELECT for the existing reporting role.",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ],
+      "columns": [
+        {
+          "name": "contact_no",
+          "data_type": "nvarchar(200)",
+          "nullable": false,
+          "key": "pk",
+          "description": "Same type as fact_membership_events.contact_no"
+        },
+        {
+          "name": "campaign_year",
+          "data_type": "int",
+          "nullable": false,
+          "key": "pk",
+          "description": "dim_campaign_year key; the year the paid amount counts under"
+        },
+        {
+          "name": "payment_method_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "dim_payment_method key, copied from silver"
+        },
+        {
+          "name": "payer_type_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "dim_payer_type key, copied from silver"
+        },
+        {
+          "name": "concession_type_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "dim_concession_type key, copied from silver"
+        },
+        {
+          "name": "country_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "dim_country id giving the region by local group, mapped as in the gold country by local group pattern (as fact_membership_events.country_id); 0 where silver holds 0"
+        },
+        {
+          "name": "local_group_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "dim_local_group key, copied from silver"
+        },
+        {
+          "name": "contact_country_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "dim_country key of the own country, copied from silver"
+        },
+        {
+          "name": "grade_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "dim_membership_grade key, copied from silver (Q-082)"
+        },
+        {
+          "name": "membership_status_id",
+          "data_type": "int",
+          "nullable": false,
+          "key": "fk",
+          "description": "dim_membership_status key, copied from silver (Q-082)"
+        },
+        {
+          "name": "paid_amount_gbp",
+          "data_type": "decimal(19,4)",
+          "nullable": false,
+          "key": "none",
+          "description": "Additive measure: the contact-year's paid amount, including any Bad Debt Write Off (RULE-194, RULE-201)"
+        },
+        {
+          "name": "paid_bad_debt_write_off_gbp",
+          "data_type": "decimal(19,4)",
+          "nullable": false,
+          "key": "none",
+          "description": "Additive measure: the Bad Debt Write Off part of paid_amount_gbp; 0.00 where none (RULE-200)"
+        },
+        {
+          "name": "load_id",
+          "data_type": "bigint",
+          "nullable": false,
+          "key": "none",
+          "description": "Layercake.etl_run_log.log_id of the load that last wrote the row"
+        },
+        {
+          "name": "created_at",
+          "data_type": "datetime2(3)",
+          "nullable": false,
+          "key": "none"
+        },
+        {
+          "name": "updated_at",
+          "data_type": "datetime2(3)",
+          "nullable": false,
+          "key": "none"
+        }
+      ]
+    },
+    {
+      "name": "Layercake.usp_load_fact_paid_amount_no_event",
+      "kind": "procedure",
+      "load_pattern": "n/a",
+      "description": "Syncs fact_paid_amount_no_event with silv_paid_amount_no_event on (contact_no, campaign_year) (REQ-029, ADR-018): inserts new contact-years, updates rows whose values differ (refreshing updated_at and load_id, keeping created_at), deletes rows no longer in silver and leaves unchanged rows untouched, so a rerun on unchanged silver logs 0, 0, 0. country_id is the silv_ref_local_group.dim_country_id of the row's local group where local_group_id names a reportable group, and the silver country_id otherwise, exactly as usp_load_fact_membership_events maps an event's country (gold country by local group pattern). Every other column is copied. Signature @run_id uniqueidentifier = NULL. Logged as layer 'gold', step 'fact_paid_amount_no_event', with standard error handling. Run by usp_run_payment_segments straight after the gold event segment load. The comparison with bronze is usp_check_gold_paid_amount's, which runs after it.",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030",
+        "REQ-016"
+      ]
+    },
+    {
+      "name": "Layercake.usp_check_gold_paid_amount",
+      "kind": "procedure",
+      "load_pattern": "n/a",
+      "description": "The daily gold paid amount check (REQ-031, RULE-202, RULE-203, Q-079, ADR-019). It covers every Campaign Year present in live brnz_subs_payment (non-null campaign_year) or in gold, that is with a fact_paid_amount_no_event row or a fact_membership_events event with a non-null paid_amount_gbp and that amount_campaign_year. For each year it compares two totals. The gold total is the sum of fact_membership_events.paid_amount_gbp over events with that amount_campaign_year plus the sum of fact_paid_amount_no_event.paid_amount_gbp with that campaign_year, each 0 where there is nothing. The bronze total is each contact-year's vw_silv_contact_year_paid_amount.paid_amount_gbp rounded to 4 dp, as usp_load_silv_event_amount stores it, summed by year; the yearly total is not rounded instead. Equality is exact, with no tolerance, and rows with no Campaign Year are left out. It compares with bronze as landed in the same run, never the live source, so a payment that reaches the source after the bronze payment load is in neither side and lands on the next run (AC-031-04). It logs as its own etl_run_log step, layer 'gold', step 'gold_paid_amount_check', started before any work. When every year agrees it logs 'Success' with 0 rows inserted, updated and deleted. When any year differs it logs 'Failed' with an error message naming every differing Campaign Year with its gold and bronze totals (aggregates only), and raises the error to its caller, so usp_run_payment_segments and usp_run_daily_load fail (RULE-125). It writes no data, so loads that committed before it stay committed and the next run passes with no cleanup once gold and bronze agree. Signature @run_id uniqueidentifier = NULL. Reads Layercake objects only. Internal; no grant. Run by usp_run_payment_segments as its last step.",
+      "requirement_ids": [
+        "REQ-031"
+      ]
+    },
+    {
+      "name": "Layercake.usp_report_paid_amount_reconciliation",
+      "kind": "procedure",
+      "load_pattern": "n/a",
+      "description": "Read-only reconciliation of the paid amount by Campaign Year for report owners (REQ-032, RULE-205 to RULE-207, Q-080). Parameter @as_of_date date = NULL, which it ignores (ADR-003). One result set with exactly the columns campaign_year int (null on the no-year row), source_as_landed, carried_on_events, carried_by_no_event and bad_debt_write_off, each decimal(19,4). There is one row per Campaign Year present in live brnz_subs_payment or in gold, as usp_check_gold_paid_amount defines it, so a year held only in gold is visible (AC-032-02). source_as_landed is the bronze total as the check takes it (each contact-year's paid amount rounded to 4 dp, then summed by year). carried_on_events is the sum of fact_membership_events.paid_amount_gbp over events with that amount_campaign_year. carried_by_no_event is the sum of fact_paid_amount_no_event.paid_amount_gbp for the year. bad_debt_write_off is the sum by year of each contact-year's vw_silv_contact_year_paid_amount.paid_bad_debt_write_off_gbp rounded to 4 dp. Each is 0.00 where the year has nothing. When live bronze holds rows with no Campaign Year, one more row has campaign_year NULL, the sum of those rows' subs_paid_gbp rounded to 4 dp in source_as_landed, and NULL in the other three columns. Row order is not part of the contract. After a run whose check passed, source_as_landed equals carried_on_events plus carried_by_no_event on every row with a Campaign Year (RULE-207). It returns aggregates only, never contact_no or any contact-level column, writes nothing (not even etl_run_log) and reads Layercake objects only, so it needs no permission on the Subs or Ext sources (RULE-206). EXECUTE for the existing reporting role, granted by a human at handover (RULE-208).",
+      "requirement_ids": [
+        "REQ-032"
       ]
     }
   ],
@@ -3716,10 +4040,11 @@
     "Member country and region by local group (REQ-027, RULE-169 to RULE-178; ADR-014; ADR-016 Option A, confirmed by AMD-009; MOD-030 to MOD-032): CE.vwLocalGroup is landed at local group grain in brnz_local_group_detail, beside the unchanged country-grain brnz_local_group, and brnz_contact lands rics_localgroupid. usp_load_silv_ref_local_group keeps silv_ref_local_group in line (insert-and-update, ids never change, reserved rows 0 Unknown and -2 Not applicable never changed) and marks a group reportable only when it is usable (RULE-171): live, active (statecode 0), with a country in silv_ref_country and with both region values neither null nor blank. vw_silv_contact_local_group then gives every member, in one place, contact_country_id, the own country exactly as Phase 1 derives it. For a member in a reportable group it gives the group's id, country and both regions; for any other member, whichever condition fails, it gives local_group_id 0 and the own country and own-country regions in every field, exactly as today (whole-member fallback). Fields are never mixed between the group and the own country. No member is ever given -2. The group row's regions win even where its country's own region differs (AC-027-02). Each region field keeps the flavour it carries today (Q-061). The member's current local group applies to every date, closed Campaign Years included, because CE holds no history (Q-064). silv_member_base takes country_id, local_group_id and contact_country_id from the view; silv_member_profile copies them; silv_member_state_ranges takes region from the view in its current flavour and adds contact_region in the same flavour; the events load takes the three values from the member base and, for its Join cohort, from the view; the annual rate base adds local_group_id and contact_country_id to its grain; the daily count puts each contact-day in the cell of those values. So every path (the normal run, the changed-contacts path, @FullRebuild, @RebuildFrom and the full re-derivation of the annual rate base) uses the same values on every date (RULE-174). A change to a member's local group or own country, or to a group's country, region or status, including one that makes a group usable or not usable, changes the members' own silver inputs (profile and state ranges), so the next usp_run_daily_load recomputes exactly those members on the changed-contacts path and writes their moves between cells to the adjustment history; the local group and country lists are not reference inputs and never force the full path (RULE-178, AC-027-16). Totals not split by region, country or local group, the number of events and every event_nk and event_id are unchanged (RULE-177), which overrides BR-001's rule that counts by region must not change.",
     "Gold country by local group (RULE-173, RULE-176, RULE-180; ADR-015; MOD-030 to MOD-032): gold reaches region only through a fact row's country_id and dim_country, whose columns and existing rows are unchanged. dim_country gains one row per silv_ref_country_region combination (a country paired with a reportable group's regions where they differ from the country's own), with the country's GUID and name. Each gold load sets country_id to the group's silv_ref_local_group.dim_country_id where local_group_id names a reportable group, and to the silver country_id otherwise, which is the country's own dim_country row. It copies local_group_id and contact_country_id from silver. So region_name and market_reporting_region reached through country_id are the member's regions by local group, and through contact_country_id the own country's. This applies to fact_daily_member_count_detail, fact_membership_events and fact_annual_rate_base. local_group_id resolves to dim_local_group and contact_country_id to dim_country (AC-027-10); no foreign keys are added. Any report reading the daily fact or the annual rate base must sum over local_group_id and contact_country_id to get the old grain (RULE-182). Phase 1 reconciliation check D2 rebuilds the expected star from silver, so its human edit adds both columns and maps country_id in the same way (RULE-181).",
     "Restatement by local group (RULE-179; Q-067 answered, AMD-009; ADR-013 precedent; MOD-031): MOD-031's migration is numbered after MOD-030's, creates no schema, works only in Layercake and can run on production outside the 06:00 run. It adds the new columns with values that keep every stored figure where it is. On silv_daily_count_detail, etl_daily_count_cell_contacts and fact_daily_member_count_detail those are local_group_id 0, contact_country_id equal to country_id and contact_region equal to region; the member tables take the same until the next run. Pre-deployment adjustment rows take contact_country_id equal to country_id, contact_region equal to region and local_group_id -2 Not applicable, the reserved row MOD-030 seeds in silv_ref_local_group and dim_local_group, so every one resolves (AC-027-10, AC-027-13). -2 appears only in the adjustment history and in the as-known-at results drawn from it, never on a member table, daily count cell or fact row. It widens the grain keys, empties the five snapshot tables and writes the 'local_group_restatement' marker in etl_daily_count_input_basis. It changes no figure and writes no adjustment row. The first daily count run after deployment finds the marker and takes the full path from 2020-10-01, writing every loaded date's cells at the local group values and rewriting their cell counts. While the marker is present, adjustments are worked out at the own-country grain. For each ([date], contact_region, contact_country_id, gender_id, grade, membership_status_id, payment_method_id, payer_type_id, concession_type_id), the new figures summed over region, country_id and local_group_id are compared with the stored figures summed the same way. Where a measure differs, one row of new minus old is written with region equal to contact_region, country_id equal to contact_country_id and local_group_id -2. So the change of basis to local group regions writes no adjustment row, while a real change that run finds is still recorded. If MOD-028's 'detail_grain_restatement' marker is still present, the comparison is also summed over the three segment columns, which then take -2, so neither restatement writes a row of its own. Dates first loaded by that run write none. The final transaction removes the marker. A run that fails part way keeps the marker; the next run repeats the path and finishes with no cleanup. The run takes about as long as @FullRebuild, and the gold sync then replaces the placeholder fact cells once. 'As known at' a time before deployment is exact by own country and wherever region, country_id and local_group_id are summed over, but not split by the local group's region or country (RULE-179). The events and the annual rate base need no restatement: the first run after MOD-032 rewrites them, the events by difference and the annual rate base in full. MOD-031's down script sums each daily table back to the AMD-007 grain using the own-country values (region from contact_region, country_id from contact_country_id): adjustment rows by run and old cell, dropping any whose seven sums are all 0, and fact rows keeping the lowest id of each old cell. It restores the old keys and the eight-column fact index, drops the columns and the marker, empties the snapshot so the restored MOD-028 load takes its full path once, and restores the MOD-018, MOD-021, MOD-028 and Phase 1 definitions it replaced.",
-    "Paid amount (REQ-028, RULE-183 to RULE-192; Q-070 to Q-075; ADR-017; MOD-033 to MOD-035): the paid amount sits alongside the invoiced amount and never replaces it. (1) Bronze. usp_load_brnz_subs_payment lands Subs.vwSubsPayments 1:1 in brnz_subs_payment on rec_id, following the bronze pattern, including rows with a NULL Campaign Year. A repeated Rec ID fails the load and changes nothing (Q-075 working default). Before the migration goes to production a human runs the Q-075 count-only check on Subs.vwSubsPayments; if the rows differ from the distinct Rec IDs, the rule for repeated keys goes to Mike before deployment, and it would change only this load. (2) Contact-year amount. vw_silv_contact_year_paid_amount sums subs_paid_gbp over each contact-year's live rows as the source gives them: no floor at 0, reversals reduce it, fully credited rows add their source 0, Bad Debt Write Off rows have no special treatment, and a NULL value adds nothing (RULE-184). There is no 'Trans Date Adj' filter, so the amount is as at the load and includes advance payments for current and later Campaign Years; for closed years it equals the business's figures dated up to today (RULE-189). (3) Carrier. usp_load_silv_event_amount puts that amount, as paid_amount_gbp, on the event it already chooses by RULE-098's order (Readmission, Renewal, Join, earliest event_date, lowest event_id) for the contact and amount Campaign Year (RULE-032), so a Join uses its first paid position's year. The choice never looks at amount_status, so a contact-year with no live status row or a null Inv Total Amount still has its paid amount on that event, which keeps its null invoiced amounts and 'No invoice' (RULE-185, Q-071). Every other event, Change and Lapse included, has null. The carrier's paid amount is null where the contact-year has no payment row, including every year before 2022, and 0.00 where its rows net to 0 (RULE-186, Q-074). (4) Not carried. A contact-year with payments but no Join, Renewal or Readmission event with that contact and amount Campaign Year, and a payment row with a NULL Campaign Year, are carried by no event and raise no anomaly (RULE-187). (5) Events. The silver events segment load copies paid_amount_gbp from silv_event_amount by event_nk, and the gold segment load copies it by event_id; the gold check adds equal sums and equal non-null counts (RULE-190). (6) Unchanged. invoiced_subtotal_gbp, subs_amount_gbp, amount_status, every existing column, the number of events, event_nk and event_id are unchanged, and no paid amount is ever taken from brnz_subs_status, brnz_subs_invoice or brnz_subs_invoice_line (RULE-188). (7) Restatement. A later payment, reversal or correction changes the same event's paid amount in place on the next run; no history of paid amounts is kept (RULE-189). (8) Daily counts. paid_amount_gbp is not a column the daily derivation reads, so it is not in any contact's fingerprint: a paid amount change writes no adjustment row and changes no daily count cell (AC-028-17). (9) Totals. usp_report_last_full_year_totals returns 'paid_amount_gbp_total' over the year's Join, Renewal and Readmission events by their own campaign_year, and 'paid_amount_gbp_no_event_total' over the year's contact-years with no such event in that contact and amount Campaign Year; where no Join's amount Campaign Year differs from its own, the two add up to the year's live source total (RULE-191). (10) Run and handover. usp_run_payment_segments lands the payments with its other bronze loads, so one usp_run_daily_load populates everything. The handover describes the source, the pairing with the invoiced amount, the as-at basis, the four known limitations and the Q-075 pre-production check (RULE-192)."
+    "Paid amount (REQ-028, RULE-183 to RULE-192; Q-070 to Q-075; ADR-017; MOD-033 to MOD-035): the paid amount sits alongside the invoiced amount and never replaces it. (1) Bronze. usp_load_brnz_subs_payment lands Subs.vwSubsPayments 1:1 in brnz_subs_payment on rec_id, following the bronze pattern, including rows with a NULL Campaign Year. A repeated Rec ID fails the load and changes nothing (Q-075 working default). Before the migration goes to production a human runs the Q-075 count-only check on Subs.vwSubsPayments; if the rows differ from the distinct Rec IDs, the rule for repeated keys goes to Mike before deployment, and it would change only this load. (2) Contact-year amount. vw_silv_contact_year_paid_amount sums subs_paid_gbp over each contact-year's live rows as the source gives them: no floor at 0, reversals reduce it, fully credited rows add their source 0, Bad Debt Write Off rows have no special treatment, and a NULL value adds nothing (RULE-184). There is no 'Trans Date Adj' filter, so the amount is as at the load and includes advance payments for current and later Campaign Years; for closed years it equals the business's figures dated up to today (RULE-189). (3) Carrier. usp_load_silv_event_amount puts that amount, as paid_amount_gbp, on the event it already chooses by RULE-098's order (Readmission, Renewal, Join, earliest event_date, lowest event_id) for the contact and amount Campaign Year (RULE-032), so a Join uses its first paid position's year. The choice never looks at amount_status, so a contact-year with no live status row or a null Inv Total Amount still has its paid amount on that event, which keeps its null invoiced amounts and 'No invoice' (RULE-185, Q-071). Every other event, Change and Lapse included, has null. The carrier's paid amount is null where the contact-year has no payment row, including every year before 2022, and 0.00 where its rows net to 0 (RULE-186, Q-074). (4) Not carried. A contact-year with payments but no Join, Renewal or Readmission event with that contact and amount Campaign Year, and a payment row with a NULL Campaign Year, are carried by no event and raise no anomaly (RULE-187). (5) Events. The silver events segment load copies paid_amount_gbp from silv_event_amount by event_nk, and the gold segment load copies it by event_id; the gold check adds equal sums and equal non-null counts (RULE-190). (6) Unchanged. invoiced_subtotal_gbp, subs_amount_gbp, amount_status, every existing column, the number of events, event_nk and event_id are unchanged, and no paid amount is ever taken from brnz_subs_status, brnz_subs_invoice or brnz_subs_invoice_line (RULE-188). (7) Restatement. A later payment, reversal or correction changes the same event's paid amount in place on the next run; no history of paid amounts is kept (RULE-189). (8) Daily counts. paid_amount_gbp is not a column the daily derivation reads, so it is not in any contact's fingerprint: a paid amount change writes no adjustment row and changes no daily count cell (AC-028-17). (9) Totals. usp_report_last_full_year_totals returns 'paid_amount_gbp_total' over the year's Join, Renewal and Readmission events by their own campaign_year, and 'paid_amount_gbp_no_event_total' over the year's contact-years with no such event in that contact and amount Campaign Year; where no Join's amount Campaign Year differs from its own, the two add up to the year's live source total (RULE-191). (10) Run and handover. usp_run_payment_segments lands the payments with its other bronze loads, so one usp_run_daily_load populates everything. The handover describes the source, the pairing with the invoiced amount, the as-at basis, the four known limitations and the Q-075 pre-production check (RULE-192).",
+    "Paid amount in gold (REQ-029 to REQ-032, RULE-193 to RULE-208; Q-076 to Q-081 answered by ASM-019; ADR-018, ADR-019; MOD-036 to MOD-038): extends the paid amount pattern so that gold holds the whole Subs payments figure. (1) Bad Debt Write Off. vw_silv_contact_year_paid_amount also gives each contact-year's paid_bad_debt_write_off_gbp: the sum of subs_paid_gbp over its live rows whose payment_status is 'Bad Debt Write Off', 0.00 where none. A mixed contact-year is split row by row, paid_amount_gbp still includes it, and there is no flag. The carrying event (the unchanged RULE-098 choice) takes it beside paid_amount_gbp, rounded to 4 dp, null exactly where paid_amount_gbp is null; the silver and gold event loads copy it, and the gold event check adds equal sums and non-null counts (RULE-199, RULE-200). Default totals keep it; a report leaves it out by subtracting it (RULE-201). (2) Amount Campaign Year. silv_membership_events and fact_membership_events carry amount_campaign_year from silv_event_amount on Join, Renewal and Readmission, null on Change and Lapse. Silver carries it so gold keeps copying silver by event_id (ADR-001). (3) Paid amount on no event (ADR-018). silv_paid_amount_no_event holds exactly the contact-years of the view that have no silv_event_amount row for that contact_no and amount_campaign_year, read after the event amount load in the same run, and never decided from amount_status or a null paid amount. A net-zero contact-year is a row with 0.00, and rows with no Campaign Year are not held. Both amounts are rounded per contact-year to 4 dp as the event amount load stores them, and are never null. Segment values: the attributes for the contact and year (0 where none); country, local group and own country from vw_silv_contact_local_group (0 where the contact is not in it); grade and status by the Phase 1 event rules as at campaign_year_start, 1 October (0 with no member base row; Q-077, Q-082). fact_paid_amount_no_event copies it, with country_id mapped as in the gold country by local group pattern. Both apply only differences: a contact-year leaves when an event comes to carry its amount, and is restated in place when its payments change; no history is kept. No rows are added to the event tables, and the number of events, event_nk and event_id are unchanged (RULE-002, RULE-197). (4) Gold paid amount. For Campaign Year Y it is the sum of fact_membership_events.paid_amount_gbp over events with amount_campaign_year Y plus the sum of fact_paid_amount_no_event.paid_amount_gbp with campaign_year Y, and it equals the live bronze total for Y taken per contact-year at 4 dp (RULE-196). usp_report_last_full_year_totals is unchanged and still groups events by their own campaign_year (RULE-191, RULE-197). (5) Run and check (ADR-019). In usp_run_payment_segments the silver no-event load runs straight after the event amount load, the gold no-event load straight after the gold event segment load, and usp_check_gold_paid_amount last. The check compares gold with bronze landed in the same run, exactly and for every Campaign Year present in either. A failed check logs 'Failed' naming each differing year and fails usp_run_payment_segments and usp_run_daily_load before the daily count and the gold daily fact. Loads already committed stay committed, and the next run catches up with no cleanup once gold and bronze agree (RULE-203). (6) Reconciliation. usp_report_paid_amount_reconciliation returns, by Campaign Year present in bronze or gold, source as landed, carried on events, carried by no event and Bad Debt Write Off at gold's precision, plus a no-year row with the source as landed only. It is aggregate-only and read-only and reads Layercake objects only (RULE-205 to RULE-207). (7) Daily counts. None of the new columns or tables is a daily count input, so they enter no fingerprint and write no adjustment row. (8) Handover. The data lineage describes fact_paid_amount_no_event, paid_bad_debt_write_off_gbp and amount_campaign_year. The known limitations give RULE-198's four statements. The runbook describes the check, the loads a failed check holds back, the reconciliation, its columns and the human step that grants EXECUTE on it. The AMD-011 release notes say how to measure the full paid figure in Power BI and how to check a report figure against the reconciliation (RULE-198, RULE-204, RULE-208). (9) Questions. Each ASM-019 answer sits in one object: Q-076 the no-event set (usp_load_silv_paid_amount_no_event), Q-077 its segment rules (the same load), Q-078 the view's Bad Debt Write Off column, Q-079 usp_check_gold_paid_amount, Q-080 usp_report_paid_amount_reconciliation, and Q-081 the amount_campaign_year columns. So a different answer changes one object. Q-082 (the Phase 1 grade and status rules and ids) is confirmed by the Developer at the start of MOD-037."
   ],
-  "security": "No new personal data: contact_no already exists in Phase 1, and no names, emails or bank details are landed. No masking is needed. Every count-only procedure returns aggregates only, with no contact-level columns (RULE-057, RULE-064, RULE-066). The as-known-at functions and the adjustments review view return figures by daily count cell only, with no contact column; from AMD-007 the cell also carries three segment ids, and from AMD-008 a local group and own country, still with no contact column. etl_daily_count_input_basis, the five etl_daily_count_applied_* snapshot tables (etl_daily_count_applied_attribute added by AMD-007) and etl_daily_count_cell_contacts hold contact numbers and silver values already present in Phase 1 and are internal, so they get no grant. The overlapping range guard's error message names a contact number, which already appears in the internal run log. AMD-008 adds no personal data: a local group is an organisational unit, members' address data is out of scope, and contact_no is not added anywhere new. Grants are scripted by the Developer in src/sql/grants/<MOD>.sql for a human to run. The four new segment dimensions, dim_local_group (MOD-030), the two as-known-at functions and vw_silv_daily_count_adjustment_review get SELECT for the existing reporting role that reads fact_membership_events. The usp_profile_* and usp_report_* procedures get EXECUTE for the analyst role that runs the profiling. fact_daily_member_count_detail, fact_membership_events, fact_annual_rate_base and dim_country keep their existing grants, which cover their new columns and rows; MOD-028, MOD-029, MOD-031 and MOD-032 add no grant. vw_silv_contact_local_group, silv_ref_local_group and silv_ref_country_region are internal silver objects with no grant. AMD-010 adds no personal data: brnz_subs_payment holds contact numbers and subscription payment amounts of the kind the invoice and member status bronze tables already hold, with no bank or card details, and it and vw_silv_contact_year_paid_amount are internal with no grant. fact_membership_events' existing grant covers paid_amount_gbp, usp_report_last_full_year_totals keeps its EXECUTE grant and still returns aggregates only, and MOD-033 to MOD-035 add no grant. Agents hold no grant rights. External sources are read with the project's existing read access and never written.",
-  "performance": "No volumes are given in the spec for the segment loads. Working estimate: about 140,000 members, so about 140,000 subscription invoices a year from 2022, about one attributes row and one brnz_subs_status row per member per year, and one silv_event_amount row per Join, Renewal and Readmission. Invoice lines are at ledger-distribution grain. Profiling (Q-021) found 458,563 transactions split across 1,015,865 rows, so brnz_subs_invoice_line is expected to hold one to a few million rows. Indexes: brnz_subs_invoice on (account_num, campaign_year) and voucher; brnz_subs_invoice_line clustered on line_id, with a unique index on (recid, postingtype, accountdisplayvalue) (up to about 1 KB per entry, within the nonclustered key limit, ADR-006) and indexes on (accountnum, voucher) and lastsettlevoucher as before; brnz_corporate_subscription on (contact_no, sub_campaign_year); silv_event_amount on (contact_no, amount_campaign_year) and invoice_rec_id; silv_member_year_attributes is clustered on its key. brnz_subs_status is read by its key ([Contact No.], [Campaign Year]) for event amounts and the derived date. No index is added to it, to other Phase 1 tables or to external objects. All loads are set-based full comparisons that write only differences, so the daily cost of the segment loads (about 3.5 minutes in production, out of scope for AMD-006) is dominated by reading the bronze sources. The first invoice line load after MOD-019 soft-deletes the rows landed at the old grain and inserts the source rows once. Daily count (AMD-006, production 2026-11-19): 178,751 contacts and 2,241 spine dates. A normal day changes 67 to 394 contacts, while the ADR-007 path recomputed the whole spine on every run (32 to 50 minutes). The changed-contacts path (ADR-011) does three things: the existing fingerprint pass over the four silver inputs; the derivation, twice, for the changed contacts only, over the loaded dates their contributions reach (at most 2,241 days each, so under a million contact-days each side on a 394-contact day); and the first load of today for all contacts. Writes touch only the changed cells. Target: the daily count step under 5 minutes, and usp_run_daily_load under 15 minutes on a normal day not overlapping Subs.usp_Subs_Refresh_Data, checked by a human at handover (RULE-142). The faster count form also shortens the full path, which is still taken for @FullRebuild, @RebuildFrom, a changed reference input, the first run after deployment and the run after a failed one, and takes about as long as @FullRebuild. The snapshot tables hold about as many rows as the four inputs' read columns (around one profile row per contact, plus their state ranges, payments and events: low millions in all) and are clustered on contact_no. etl_daily_count_cell_contacts holds about one row per stored detail cell (about 1.8 million) and is clustered on its key. The gold load compares about 1.8 million cells once per run and writes only the changed ones, where it used to delete and re-insert 1.82 million rows (10 minutes). With bigint, id cannot run out. silv_daily_count_adjustment is clustered on adjustment_id, with the unique index on run and cell and an index on ([date], written_at) for the as-known-at functions. It grows with the changed cells per run and is kept indefinitely. etl_daily_count_input_basis is clustered on its key. Segment grain (AMD-007): the spec gives no volume, and Mike accepts the larger row count. Working estimate: each old detail cell splits by the payment methods, payer types and concessions of the contacts in it, so silv_daily_count_detail, etl_daily_count_cell_contacts and fact_daily_member_count_detail grow from about 1.8 million rows to an estimated 5 to 10 million, and their clustered keys widen by three int columns. The gold sync's whole-span comparison grows in proportion. A normal day's changed-contacts work still depends on the changed contacts; the fingerprint pass also reads the attributes rows (about one per contact per Campaign Year from the first event, low millions). etl_daily_count_applied_attribute holds about as many rows as silv_member_year_attributes and is clustered on (contact_no, campaign_year). No index is added to silv_member_year_attributes, which is already clustered on its key. The speed check at handover (RULE-142) is made on runs at the new grain. The restatement run after MOD-028 is deployed takes about as long as @FullRebuild, and its gold sync deletes and inserts the split cells once. Holding the daily count back until after the segment loads (ADR-012) changes the order of the run, not its total work. Subs.vwCorpSubscriptions repeats keys in every Campaign Year from 2022 (2027: 563 keys, up to 4 rows each), so choosing one copy per key is a small step inside the corporate subscription load and needs no new index. Local groups (AMD-008): CE.vwLocalGroup holds a few hundred rows, so the new landing, list and dimension are small, and dim_country gains only a handful of rows (ADR-015). The spec gives no volume for the finer grain, and Mike accepts more rows and a finer grain. Working estimate: each AMD-007 cell splits by the local groups and own countries of the members in it, so silv_daily_count_detail, etl_daily_count_cell_contacts and fact_daily_member_count_detail may grow several times over (to tens of millions of rows), with clustered keys widened by two or three columns; the annual rate base grows the same way from a small base. A normal day's work still depends on the changed contacts, but a change to one large local group's region or country recomputes all its members. The restatement run after MOD-031 is deployed takes about as long as @FullRebuild, and the speed check at handover (RULE-142) is made on runs at the AMD-008 grain. No index is added to external objects.",
+  "security": "No new personal data: contact_no already exists in Phase 1, and no names, emails or bank details are landed. No masking is needed. Every count-only procedure returns aggregates only, with no contact-level columns (RULE-057, RULE-064, RULE-066). The as-known-at functions and the adjustments review view return figures by daily count cell only, with no contact column; from AMD-007 the cell also carries three segment ids, and from AMD-008 a local group and own country, still with no contact column. etl_daily_count_input_basis, the five etl_daily_count_applied_* snapshot tables (etl_daily_count_applied_attribute added by AMD-007) and etl_daily_count_cell_contacts hold contact numbers and silver values already present in Phase 1 and are internal, so they get no grant. The overlapping range guard's error message names a contact number, which already appears in the internal run log. AMD-008 adds no personal data: a local group is an organisational unit, members' address data is out of scope, and contact_no is not added anywhere new. Grants are scripted by the Developer in src/sql/grants/<MOD>.sql for a human to run. The four new segment dimensions, dim_local_group (MOD-030), the two as-known-at functions and vw_silv_daily_count_adjustment_review get SELECT for the existing reporting role that reads fact_membership_events. The usp_profile_* and usp_report_* procedures get EXECUTE for the analyst role that runs the profiling. fact_daily_member_count_detail, fact_membership_events, fact_annual_rate_base and dim_country keep their existing grants, which cover their new columns and rows; MOD-028, MOD-029, MOD-031 and MOD-032 add no grant. vw_silv_contact_local_group, silv_ref_local_group and silv_ref_country_region are internal silver objects with no grant. AMD-010 adds no personal data: brnz_subs_payment holds contact numbers and subscription payment amounts of the kind the invoice and member status bronze tables already hold, with no bank or card details, and it and vw_silv_contact_year_paid_amount are internal with no grant. fact_membership_events' existing grant covers paid_amount_gbp, usp_report_last_full_year_totals keeps its EXECUTE grant and still returns aggregates only, and MOD-033 to MOD-035 add no grant. AMD-011 adds no personal data: silv_paid_amount_no_event and fact_paid_amount_no_event hold contact numbers, segment keys and subscription paid amounts of the kind fact_membership_events already holds. fact_membership_events' existing grant covers its two new columns (MOD-036 adds no grant). fact_paid_amount_no_event gets SELECT for the existing reporting role that reads fact_membership_events, so Power BI can show the full paid figure (MOD-037 grant script). silv_paid_amount_no_event and usp_check_gold_paid_amount are internal with no grant. usp_report_paid_amount_reconciliation returns aggregates by Campaign Year only, writes nothing and reads Layercake objects only. It gets EXECUTE for the existing reporting role that report owners use, scripted in MOD-038's grant script and run by a human at handover (RULE-208). No permission on the Subs or Ext source objects is granted to any user. Agents hold no grant rights. External sources are read with the project's existing read access and never written.",
+  "performance": "No volumes are given in the spec for the segment loads. Working estimate: about 140,000 members, so about 140,000 subscription invoices a year from 2022, about one attributes row and one brnz_subs_status row per member per year, and one silv_event_amount row per Join, Renewal and Readmission. Invoice lines are at ledger-distribution grain. Profiling (Q-021) found 458,563 transactions split across 1,015,865 rows, so brnz_subs_invoice_line is expected to hold one to a few million rows. Indexes: brnz_subs_invoice on (account_num, campaign_year) and voucher; brnz_subs_invoice_line clustered on line_id, with a unique index on (recid, postingtype, accountdisplayvalue) (up to about 1 KB per entry, within the nonclustered key limit, ADR-006) and indexes on (accountnum, voucher) and lastsettlevoucher as before; brnz_corporate_subscription on (contact_no, sub_campaign_year); silv_event_amount on (contact_no, amount_campaign_year) and invoice_rec_id; silv_member_year_attributes is clustered on its key. brnz_subs_status is read by its key ([Contact No.], [Campaign Year]) for event amounts and the derived date. No index is added to it, to other Phase 1 tables or to external objects. All loads are set-based full comparisons that write only differences, so the daily cost of the segment loads (about 3.5 minutes in production, out of scope for AMD-006) is dominated by reading the bronze sources. The first invoice line load after MOD-019 soft-deletes the rows landed at the old grain and inserts the source rows once. Daily count (AMD-006, production 2026-11-19): 178,751 contacts and 2,241 spine dates. A normal day changes 67 to 394 contacts, while the ADR-007 path recomputed the whole spine on every run (32 to 50 minutes). The changed-contacts path (ADR-011) does three things: the existing fingerprint pass over the four silver inputs; the derivation, twice, for the changed contacts only, over the loaded dates their contributions reach (at most 2,241 days each, so under a million contact-days each side on a 394-contact day); and the first load of today for all contacts. Writes touch only the changed cells. Target: the daily count step under 5 minutes, and usp_run_daily_load under 15 minutes on a normal day not overlapping Subs.usp_Subs_Refresh_Data, checked by a human at handover (RULE-142). The faster count form also shortens the full path, which is still taken for @FullRebuild, @RebuildFrom, a changed reference input, the first run after deployment and the run after a failed one, and takes about as long as @FullRebuild. The snapshot tables hold about as many rows as the four inputs' read columns (around one profile row per contact, plus their state ranges, payments and events: low millions in all) and are clustered on contact_no. etl_daily_count_cell_contacts holds about one row per stored detail cell (about 1.8 million) and is clustered on its key. The gold load compares about 1.8 million cells once per run and writes only the changed ones, where it used to delete and re-insert 1.82 million rows (10 minutes). With bigint, id cannot run out. silv_daily_count_adjustment is clustered on adjustment_id, with the unique index on run and cell and an index on ([date], written_at) for the as-known-at functions. It grows with the changed cells per run and is kept indefinitely. etl_daily_count_input_basis is clustered on its key. Segment grain (AMD-007): the spec gives no volume, and Mike accepts the larger row count. Working estimate: each old detail cell splits by the payment methods, payer types and concessions of the contacts in it, so silv_daily_count_detail, etl_daily_count_cell_contacts and fact_daily_member_count_detail grow from about 1.8 million rows to an estimated 5 to 10 million, and their clustered keys widen by three int columns. The gold sync's whole-span comparison grows in proportion. A normal day's changed-contacts work still depends on the changed contacts; the fingerprint pass also reads the attributes rows (about one per contact per Campaign Year from the first event, low millions). etl_daily_count_applied_attribute holds about as many rows as silv_member_year_attributes and is clustered on (contact_no, campaign_year). No index is added to silv_member_year_attributes, which is already clustered on its key. The speed check at handover (RULE-142) is made on runs at the new grain. The restatement run after MOD-028 is deployed takes about as long as @FullRebuild, and its gold sync deletes and inserts the split cells once. Holding the daily count back until after the segment loads (ADR-012) changes the order of the run, not its total work. Subs.vwCorpSubscriptions repeats keys in every Campaign Year from 2022 (2027: 563 keys, up to 4 rows each), so choosing one copy per key is a small step inside the corporate subscription load and needs no new index. Local groups (AMD-008): CE.vwLocalGroup holds a few hundred rows, so the new landing, list and dimension are small, and dim_country gains only a handful of rows (ADR-015). The spec gives no volume for the finer grain, and Mike accepts more rows and a finer grain. Working estimate: each AMD-007 cell splits by the local groups and own countries of the members in it, so silv_daily_count_detail, etl_daily_count_cell_contacts and fact_daily_member_count_detail may grow several times over (to tens of millions of rows), with clustered keys widened by two or three columns; the annual rate base grows the same way from a small base. A normal day's work still depends on the changed contacts, but a change to one large local group's region or country recomputes all its members. The restatement run after MOD-031 is deployed takes about as long as @FullRebuild, and the speed check at handover (RULE-142) is made on runs at the AMD-008 grain. Paid amounts (AMD-010, AMD-011): Subs.vwSubsPayments held 1,140,812 rows on 2026-11-30 (Q-075 count), so brnz_subs_payment holds about a million rows, about 300,000 a year. vw_silv_contact_year_paid_amount is read once per run each by the event amount load, the silver no-event load and the gold paid amount check, and once per call of the reconciliation: each is a single pass over bronze, a matter of seconds. The paid amount on no event is a small set: production shows tens to a few hundred contact-years a year (for example 297 contacts with Bad Debt Write Off in CY2026, and 11 contacts with no event in CY2025), so silv_paid_amount_no_event and fact_paid_amount_no_event hold a few thousand rows, clustered on (contact_no, campaign_year). Finding the contact-years no event carries uses silv_event_amount's existing (contact_no, amount_campaign_year) index. The check and the reconciliation read the paid amounts of fact_membership_events once each with no new index. The two event columns add a few bytes per event. No index is added to existing tables, and no index is added to external objects.",
   "requirement_coverage": [
     {
       "requirement_id": "REQ-001",
@@ -4040,6 +4365,46 @@
         "ADR-017 paid amount derived once in a shared view and placed by the event amount load",
         "Handover data lineage, known limitations and runbook (Q-075 pre-production check) updated by MOD-035's documentation update (RULE-192)"
       ]
+    },
+    {
+      "requirement_id": "REQ-029",
+      "design_elements": [
+        "Layercake.silv_paid_amount_no_event and Layercake.usp_load_silv_paid_amount_no_event (contact-years no event carries, with the RULE-195 segment values; ADR-018)",
+        "Layercake.fact_paid_amount_no_event and Layercake.usp_load_fact_paid_amount_no_event (gold copy at contact-year grain, country by local group)",
+        "amount_campaign_year on Layercake.silv_membership_events and Layercake.fact_membership_events through the two event segment loads (RULE-196)",
+        "Gold paid amount for a Campaign Year: events by amount_campaign_year plus the no-event fact by campaign_year (paid amount in gold pattern)",
+        "Layercake.usp_run_payment_segments (no-event loads after the event amount and gold event segment loads)",
+        "Event rows, identifiers, invoiced amounts, paid_amount_gbp and usp_report_last_full_year_totals unchanged (RULE-197)",
+        "Q-082: Phase 1 grade and status rules and ids confirmed at the start of MOD-037",
+        "Handover data lineage, known limitations and AMD-011 release notes written by MOD-038's documentation update (RULE-198)"
+      ]
+    },
+    {
+      "requirement_id": "REQ-030",
+      "design_elements": [
+        "Layercake.vw_silv_contact_year_paid_amount.paid_bad_debt_write_off_gbp (row-by-row split, no flag, RULE-199)",
+        "Layercake.silv_event_amount.paid_bad_debt_write_off_gbp and Layercake.usp_load_silv_event_amount (on the carrying event, null where paid_amount_gbp is null, RULE-200)",
+        "paid_bad_debt_write_off_gbp on Layercake.silv_membership_events and Layercake.fact_membership_events, with the gold event check extended",
+        "paid_bad_debt_write_off_gbp on Layercake.silv_paid_amount_no_event and Layercake.fact_paid_amount_no_event (never null)",
+        "Default totals keep Bad Debt Write Off; reports subtract it to leave it out (RULE-201)"
+      ]
+    },
+    {
+      "requirement_id": "REQ-031",
+      "design_elements": [
+        "Layercake.usp_check_gold_paid_amount (gold against bronze as landed in the same run, per contact-year at 4 dp, exact, every year in bronze or gold)",
+        "Layercake.usp_run_payment_segments runs the check as its last step, inside every usp_run_daily_load (ADR-019)",
+        "A failed check logs 'Failed' naming each year and fails the run before the daily count; the next run recovers with no cleanup (RULE-203)",
+        "Handover runbook updated by MOD-037's documentation update (RULE-204)"
+      ]
+    },
+    {
+      "requirement_id": "REQ-032",
+      "design_elements": [
+        "Layercake.usp_report_paid_amount_reconciliation (one aggregate row per Campaign Year in bronze or gold plus a no-year row; read-only; Layercake objects only; RULE-205 to RULE-207)",
+        "EXECUTE grant for the existing reporting role in MOD-038's grant script, run by a human at handover (RULE-208)",
+        "Handover runbook and AMD-011 release notes updated by MOD-038's documentation update"
+      ]
     }
   ],
   "adr_ids": [
@@ -4059,7 +4424,9 @@
     "ADR-014",
     "ADR-015",
     "ADR-016",
-    "ADR-017"
+    "ADR-017",
+    "ADR-018",
+    "ADR-019"
   ],
   "open_questions": [
     {
@@ -4217,6 +4584,15 @@
         "MOD-030",
         "MOD-031",
         "MOD-032"
+      ]
+    },
+    {
+      "id": "Q-082",
+      "question": "usp_load_silv_paid_amount_no_event sets grade_id and membership_status_id as the Phase 1 events load sets them for an event dated the Campaign Year's campaign_year_start (RULE-195, Q-077). The design assumes three things, which the Developer confirms from the Phase 1 code at the start of MOD-037 and records in the change note. (a) The Phase 1 grade for an event date is Qualified when silv_member_base.election_date is on or before that date, and Candidate otherwise, including when election_date is null. (b) The status is Retired when retirement_date is on or before that date, and Practising otherwise, including when it is null. (c) The grade and status ids are the silv_ref_membership_grade and silv_ref_membership_status ids found by name, and usp_load_fact_membership_events copies grade_id and membership_status_id to gold unchanged, so the same ids are the dim_membership_grade and dim_membership_status keys. If any of these differs, usp_load_silv_paid_amount_no_event follows the Phase 1 rule instead, and for (c) usp_load_fact_paid_amount_no_event maps the ids as the Phase 1 gold load does.",
+      "raised_by": "technical_architect",
+      "status": "open",
+      "blocks": [
+        "MOD-037"
       ]
     }
   ]
