@@ -320,6 +320,7 @@ BEGIN
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedPaid', '#ActualPaid';
 
+    -- column counts after MOD-036 (REQ-029, REQ-030): the event tables also carry paid_bad_debt_write_off_gbp and amount_campaign_year
     SELECT PARSENAME(r.OriginalName, 1) AS table_name, COUNT(*) AS column_count
     INTO #ActualCounts
     FROM tSQLt.Private_RenamedObjectLog AS r
@@ -331,8 +332,8 @@ BEGIN
     SELECT v.table_name, v.column_count
     INTO #ExpectedCounts
     FROM (VALUES
-        (N'silv_membership_events', 28),
-        (N'fact_membership_events', 27),
+        (N'silv_membership_events', 30),
+        (N'fact_membership_events', 29),
         (N'silv_annual_rate_base', 13),
         (N'fact_annual_rate_base', 14)
     ) AS v(table_name, column_count);

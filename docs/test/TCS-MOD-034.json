@@ -4,9 +4,9 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-034",
-    "version": 1,
+    "version": 2,
     "produced_by": "tester",
-    "produced_at": "2026-11-30T13:35:42Z",
+    "produced_at": "2026-12-01T16:06:10Z",
     "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
@@ -14,10 +14,10 @@
       "docs/design/DES-001.json"
     ],
     "approval": {
-      "approved_by": "Mike (auto-approved)",
-      "approved_at": "2026-11-30T13:48:35Z",
+      "approved_by": "Claude (PO, on Mike's delegation)",
+      "approved_at": "2026-12-01T16:06:55Z",
       "gate": "test_design_review",
-      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+      "comments": "Reopen check for MOD-036: TC-034-016 adds only the MOD-036 columns to the expected column lists (paid_bad_debt_write_off_gbp and amount_campaign_year on both event tables, paid_bad_debt_write_off_gbp on silv_event_amount, as DES-001 adds them; 30, 29 and 16 columns); REQ-029 and REQ-030 added, none removed; nothing else changed."
     }
   },
   "module_id": "MOD-034",
@@ -226,13 +226,15 @@
     {
       "id": "TC-034-016",
       "requirement_ids": [
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
       ],
       "acceptance_criterion_id": "AC-028-11",
       "category": "reconciliation",
-      "description": "silv_membership_events and fact_membership_events keep every existing column with its name, type and nullability and gain paid_amount_gbp decimal(19,4) NULL; silv_event_amount gains the same column.",
-      "preconditions": "Reads the real tables (renamed by FakeTable) through tSQLt.Private_RenamedObjectLog and sys.columns. Existing columns taken from the pre-MOD-034 tables and DES-001.",
-      "expected": "Exactly the listed columns: silv_membership_events 28 (the 27 existing plus paid_amount_gbp decimal(19,4) nullable), fact_membership_events 27 (the 26 existing plus paid_amount_gbp decimal(19,4) nullable), silv_event_amount 15 (the 14 existing plus paid_amount_gbp decimal(19,4) nullable); 0 removed, renamed or retyped.",
+      "description": "silv_membership_events and fact_membership_events keep every existing column with its name, type and nullability and gain paid_amount_gbp decimal(19,4) NULL; silv_event_amount gains the same column. Reopened for MOD-036 (REQ-029, REQ-030, DES-001, MP-001 MOD-036 scope): the two event tables also gain paid_bad_debt_write_off_gbp decimal(19,4) NULL and amount_campaign_year int NULL, and silv_event_amount gains paid_bad_debt_write_off_gbp decimal(19,4) NULL, so this checks the shape after MOD-036.",
+      "preconditions": "Reads the real tables (renamed by FakeTable) through tSQLt.Private_RenamedObjectLog and sys.columns. Existing columns taken from the pre-MOD-034 tables and DES-001. MOD-036 columns from DES-001 and MP-001 MOD-036 scope, which add paid_bad_debt_write_off_gbp to silv_event_amount as well as to the event tables (amount_campaign_year already exists on silv_event_amount as int NOT NULL).",
+      "expected": "Exactly the listed columns: silv_membership_events 30 (the 27 earlier columns plus paid_amount_gbp decimal(19,4) nullable, paid_bad_debt_write_off_gbp decimal(19,4) nullable and amount_campaign_year int nullable), fact_membership_events 29 (the 26 earlier columns plus the same three), silv_event_amount 16 (the 14 earlier columns plus paid_amount_gbp decimal(19,4) nullable and paid_bad_debt_write_off_gbp decimal(19,4) nullable); 0 removed, renamed or retyped.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD034].[test TC-034-016 the event tables keep every column and type and gain paid_amount_gbp decimal 19 4 null]"
     },

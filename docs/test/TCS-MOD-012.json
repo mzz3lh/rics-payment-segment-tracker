@@ -4,9 +4,9 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-012",
-    "version": 2,
+    "version": 3,
     "produced_by": "tester",
-    "produced_at": "2026-11-10T15:46:38Z",
+    "produced_at": "2026-12-01T16:03:07Z",
     "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
@@ -14,9 +14,10 @@
       "docs/design/DES-001.json"
     ],
     "approval": {
-      "approved_by": "Mike",
-      "approved_at": "2026-11-10T15:48:34Z",
-      "gate": "test_design_review"
+      "approved_by": "Claude (PO, on Mike's delegation)",
+      "approved_at": "2026-12-01T16:03:33Z",
+      "gate": "test_design_review",
+      "comments": "Reopen check for MOD-036: TC-012-021 only seeds event 2101 with amount_campaign_year 2025 (from its silv_event_amount row), so it stays up to date and the expected 2 updates hold; 2102 and 2103 are seeded with an explicit NULL, as before (column default); expected results and requirement IDs unchanged."
     }
   },
   "module_id": "MOD-012",
@@ -297,7 +298,7 @@
       "acceptance_criterion_id": "AC-005-01",
       "category": "negative",
       "description": "Design: the silver load never inserts or deletes events and never touches Phase 1 columns; it updates only rows that differ, and logs Success with its count.",
-      "preconditions": "Standard set-up (TC-012-001). Event 2101 already holds the values its attributes and amount rows give; 2102 (membership_status_id 2) holds stale zeros; 2103 (a Change) holds stale amounts. Attributes also exist for H9, which has no event.",
+      "preconditions": "Standard set-up (TC-012-001). Event 2101 already holds the values its attributes and amount rows give, including amount_campaign_year 2025 from its silv_event_amount row (MOD-036 copies it onto the event); 2102 (membership_status_id 2) holds stale zeros; 2103 (a Change) holds stale amounts. Attributes also exist for H9, which has no event.",
       "expected": "Phase 1 columns and row set unchanged (3 events, no H9 event). New columns: 2101 (2, 0, 1, 0, 1, 0, 450.0000, 450.0000, 'Invoiced'); 2102 (1, 0, 1, 0, 3, 0, 300.0000, 300.0000, 'Invoiced'); 2103 (4, 1, 1, 1, 0, 0, NULL, NULL, NULL). One etl_run_log row: 'Success', updated 2, inserted and deleted 0 or NULL, finished_at set, error_message NULL.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD012].[test TC-012-021 silver load updates only differing rows and never inserts deletes or touches Phase 1 columns]"
