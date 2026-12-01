@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "artefact_type": "defect_report",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-01T15:59:33Z",
+    "status": "for_review",
+    "artefact_id": "DR-MOD-036-1",
+    "source_artefacts": [
+      "TR-MOD-036-1"
+    ]
+  },
+  "module_id": "MOD-036",
+  "loop_number": 1,
+  "defects": [
+    {
+      "id": "DEF-025",
+      "test_condition_ids": [
+        "TC-007-051",
+        "TC-007-052",
+        "TC-032-001",
+        "TC-034-016"
+      ],
+      "requirement_ids": [
+        "REQ-001",
+        "REQ-027",
+        "REQ-028"
+      ],
+      "severity": "minor",
+      "summary": "Earlier merged conditions that list the exact columns of silv_membership_events and fact_membership_events still list them as before MOD-036, so they fail now that the approved design adds paid_bad_debt_write_off_gbp and amount_campaign_year.",
+      "steps_to_reproduce": "run_suite on commit 750ce858a4c2. Look at the four tests [test_MOD007].[test TC-007-051 ...], [test_MOD007].[test TC-007-052 ...], [test_MOD032].[test TC-032-001 ...] and [test_MOD034].[test TC-034-016 ...].",
+      "expected": "DES-001 / MP-001 for MOD-036 (REQ-029, REQ-030, Q-078/Q-081 in ASM-019) add paid_bad_debt_write_off_gbp decimal(19,4) NULL to both event tables and amount_campaign_year int NULL. So silv_membership_events has 30 columns and fact_membership_events has 29, as TC-036-004 confirms (it passes). ASM-019 item 3 said ahead of time that TC-007-051, TC-007-052 and TC-032-001 would need the same narrow reopen as at MOD-034. TC-034-016 lists the same tables in the same way.",
+      "actual": "TC-007-051 and TC-007-052 fail with error 262: their expected column-name column is too narrow for the new name ('paid_bad_debt_write_off' is truncated). TC-032-001 gets column counts 28 and 27, not 30 and 29. TC-034-016 gets two extra columns per event table, paid_bad_debt_write_off_gbp and amount_campaign_year. The build matches the design.",
+      "suspected_cause": "design",
+      "status": "open"
+    },
+    {
+      "id": "DEF-026",
+      "test_condition_ids": [
+        "TC-012-021"
+      ],
+      "requirement_ids": [
+        "REQ-005"
+      ],
+      "severity": "minor",
+      "summary": "TC-012-021 seeds event 2101 as already up to date but leaves the new amount_campaign_year column NULL, so the silver segments load correctly copies 2025 from silv_event_amount and logs 3 updates, not 2.",
+      "steps_to_reproduce": "run_suite, then look at [test_MOD012].[test TC-012-021 ...]. Or fake the tables as test_MOD012.SetUp does, insert the TC-012-021 rows (silv_membership_events without amount_campaign_year, silv_event_amount with amount_campaign_year 2025), run EXEC Layercake.usp_load_silv_membership_events_segments, and select amount_campaign_year and the etl_run_log counts.",
+      "expected": "Under the MOD-036 design (ASM-019 Q-081), usp_load_silv_membership_events_segments copies amount_campaign_year from silv_event_amount onto Join, Renewal and Readmission events and updates rows whose values differ. In TC-012-021 the amount row for RN:H1:2025 has amount_campaign_year 2025, so event 2101 differs from it and is updated. To keep 'updated 2', the test would have to seed 2101 with amount_campaign_year 2025, or expect 3.",
+      "actual": "Reproduced with run_sql using the test's SetUp and data. After the load, 2101 has amount_campaign_year 2025, with every other column as before. 2102 has 2025, 2103 has NULL, and the log row is ('Success', 0, 3, 0). Every other assertion holds. The only cause is the new column, which the approved design adds.",
+      "suspected_cause": "design",
+      "status": "open"
+    },
+    {
+      "id": "DEF-027",
+      "test_condition_ids": [],
+      "regression_tests": [
+        "[test_MOD012_dev].[test silver case only change in amount_status is written and logged as one update]"
+      ],
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
+      ],
+      "severity": "minor",
+      "summary": "A MOD-012 Developer unit test expects one logged update for a case-only change in amount_status, but its seeded events leave the new amount_campaign_year column NULL, so the silver segments load also updates a second event.",
+      "steps_to_reproduce": "run_suite on commit 750ce858a4c2 and look at [test_MOD012_dev].[test silver case only change in amount_status is written and logged as one update].",
+      "expected": "This unit test must allow for MOD-036's amount_campaign_year copy: seed events with the amount_campaign_year of their silv_event_amount row, so that only the case-only amount_status change is an update ('Success', 0, 1, 0).",
+      "actual": "etl_run_log logs ('Success', 0, 2, 0). It is the same mechanism as TC-012-021: an event seeded without amount_campaign_year differs from its silv_event_amount row, so the load updates it, as the design requires.",
+      "suspected_cause": "code",
+      "status": "open"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "artefact_type": "defect_report",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-01T16:34:33Z",
+    "status": "for_review",
+    "artefact_id": "DR-MOD-036-3",
+    "source_artefacts": [
+      "TR-MOD-036-3"
+    ]
+  },
+  "module_id": "MOD-036",
+  "loop_number": 3,
+  "defects": [
+    {
+      "id": "DEF-027",
+      "test_condition_ids": [],
+      "regression_tests": [
+        "[test_MOD012_dev].[test silver case only change in amount_status is written and logged as one update]"
+      ],
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
+      ],
+      "severity": "minor",
+      "summary": "A MOD-012 Developer unit test still expects one logged update for a case-only change in amount_status. Its seeded events leave the new amount_campaign_year column NULL, so the silver segments load also updates a second event, as the MOD-036 design requires (still open from DEF-027).",
+      "steps_to_reproduce": "run_suite on commit 750ce858a4c2 and look at [test_MOD012_dev].[test silver case only change in amount_status is written and logged as one update]. The resultset diff shows rows_updated 1 expected and 2 actual.",
+      "expected": "Under MOD-036 (ASM-019 Q-081), usp_load_silv_membership_events_segments copies amount_campaign_year from silv_event_amount onto Join, Renewal and Readmission events. The unit test must seed its events with the amount_campaign_year of their silv_event_amount row, so that the case-only amount_status change is the only update: etl_run_log ('Success', 0, 1, 0).",
+      "actual": "etl_run_log logs ('Success', 0, 2, 0). The second update is the event seeded with a NULL amount_campaign_year, which the load correctly brings into line with silv_event_amount. The commit is unchanged since loop 1 (750ce858a4c2), so this unit test has not been amended yet.",
+      "suspected_cause": "code",
+      "status": "retest_passed"
+    }
+  ]
+}
