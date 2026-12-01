@@ -84,6 +84,8 @@ BEGIN
 END;
 GO
 
+-- MOD-036: the events carry the amount_campaign_year of their silv_event_amount rows (2025),
+-- so the case-only amount_status change on event 1 is the only difference to write.
 CREATE PROCEDURE test_MOD012_dev.[test silver case only change in amount_status is written and logged as one update]
 AS
 BEGIN
@@ -94,9 +96,9 @@ BEGIN
     EXEC tSQLt.FakeTable 'Layercake.etl_run_log', @Identity = 1, @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.etl_progress_log', @Identity = 1;
 
-    INSERT INTO Layercake.silv_membership_events (event_id, event_nk, event_type, event_subtype, event_date, contact_no, grade_id, membership_status_id, campaign_year, campaign_quarter, payment_method_id, payment_method_carried, payer_type_id, payer_type_carried, concession_type_id, concession_type_carried, subs_amount_gbp, invoiced_subtotal_gbp, amount_status)
-    VALUES (1, N'RN:Q2:2025', 'Renewal', 'Standard', '2024-11-05', N'Q2', 2, 1, 2025, 'Q1', 0, 0, 0, 0, 0, 0, 450.0000, 450.0000, 'invoiced'),
-           (2, N'RN:Q3:2025', 'Renewal', 'Standard', '2024-11-05', N'Q3', 2, 1, 2025, 'Q1', 0, 0, 0, 0, 0, 0, 300.0000, 300.0000, 'Invoiced');
+    INSERT INTO Layercake.silv_membership_events (event_id, event_nk, event_type, event_subtype, event_date, contact_no, grade_id, membership_status_id, campaign_year, campaign_quarter, payment_method_id, payment_method_carried, payer_type_id, payer_type_carried, concession_type_id, concession_type_carried, subs_amount_gbp, invoiced_subtotal_gbp, amount_status, amount_campaign_year)
+    VALUES (1, N'RN:Q2:2025', 'Renewal', 'Standard', '2024-11-05', N'Q2', 2, 1, 2025, 'Q1', 0, 0, 0, 0, 0, 0, 450.0000, 450.0000, 'invoiced', 2025),
+           (2, N'RN:Q3:2025', 'Renewal', 'Standard', '2024-11-05', N'Q3', 2, 1, 2025, 'Q1', 0, 0, 0, 0, 0, 0, 300.0000, 300.0000, 'Invoiced', 2025);
     INSERT INTO Layercake.silv_event_amount (event_nk, event_id, contact_no, event_type, event_date, amount_campaign_year, invoice_rec_id, match_outcome, subs_amount_gbp, invoiced_subtotal_gbp, amount_status, load_id, created_at, updated_at)
     VALUES (N'RN:Q2:2025', 1, N'Q2', 'Renewal', '2024-11-05', 2025, NULL, 'No eligible invoice', 450.0000, 450.0000, 'Invoiced', 1, '2026-01-01', '2026-01-01'),
            (N'RN:Q3:2025', 2, N'Q3', 'Renewal', '2024-11-05', 2025, NULL, 'No eligible invoice', 300.0000, 300.0000, 'Invoiced', 1, '2026-01-01', '2026-01-01');
