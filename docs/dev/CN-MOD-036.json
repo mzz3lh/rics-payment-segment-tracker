@@ -4,9 +4,9 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "CN-MOD-036",
-    "version": 1,
+    "version": 2,
     "produced_by": "developer",
-    "produced_at": "2026-12-01T15:46:20Z",
+    "produced_at": "2026-12-01T16:22:19Z",
     "status": "for_review",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
@@ -18,7 +18,7 @@
   },
   "module_id": "MOD-036",
   "branch": "agent/developer/MOD-036-bad-debt-write-off-and-amount-campaign-y",
-  "commit": "750ce858a4c23d2b90e607a80e52efae9caefef0",
+  "commit": "9e739346aeca22c4ad8c13dc6e8392160a3a8e69",
   "requirement_ids": [
     "REQ-029",
     "REQ-030",
@@ -111,8 +111,8 @@
       "up_script": "src/sql/deploy/MIG-0038_MOD-036_bad-debt-write-off-and-amount-campaign-y.up.sql",
       "down_script": "src/sql/deploy/MIG-0038_MOD-036_bad-debt-write-off-and-amount-campaign-y.down.sql",
       "rollback_test": {
-        "commit": "750ce858a4c23d2b90e607a80e52efae9caefef0",
-        "run_at": "2026-12-01T15:46:12.123599+00:00",
+        "commit": "9e739346aeca22c4ad8c13dc6e8392160a3a8e69",
+        "run_at": "2026-12-01T16:22:13.006290+00:00",
         "result": "pass",
         "steps": [
           {
@@ -144,5 +144,5 @@
       }
     }
   ],
-  "notes": "MOD-036 (REQ-029, REQ-030), migration MIG-0038, no new schema.\n- vw_silv_contact_year_paid_amount gains paid_bad_debt_write_off_gbp. It is ISNULL(SUM(subs_paid_gbp where payment_status = 'Bad Debt Write Off'), 0) at full precision (numeric(38,6)), over the same live rows that have a Campaign Year. The status is compared using the database collation, so case and trailing spaces are ignored. The rows and paid_amount_gbp are unchanged.\n- Change scripts add paid_bad_debt_write_off_gbp decimal(19,4) NULL to silv_event_amount, silv_membership_events and fact_membership_events, and amount_campaign_year int NULL to the two event tables. The down scripts drop them.\n- usp_load_silv_event_amount puts the view's Bad Debt Write Off part, cast to decimal(19,4), on the amount_rank = 1 carrier, the same event as paid_amount_gbp. Every other event gets NULL. The view always returns both values or neither, so the part is NULL exactly where paid_amount_gbp is NULL. A difference in the part alone updates the row. A value that overflows decimal(19,4) fails the load with error 8115 before its transaction starts.\n- usp_load_silv_membership_events_segments copies the part and amount_campaign_year from silv_event_amount, for Join, Renewal and Readmission only. usp_load_fact_membership_events_segments copies both to gold by event_id. Its silver-to-gold check adds two measures: the sum of paid_bad_debt_write_off_gbp and the number of events where it is not NULL. amount_campaign_year is copied but is not checked, because the design names only those two measures.\n- test_MOD036_dev covers choices the Tester's suite does not pin down:\n  - no year filter on the part, so a pre-2022 carrier takes it;\n  - rounding half away from zero;\n  - the row counts logged for an update to the part alone and to amount_campaign_year alone;\n  - a Change event gets NULLs;\n  - gold copies a change to amount_campaign_year alone and passes the check;\n  - the check fails on the non-null count alone (50001, logged Failed, fact unchanged);\n  - a negative overflowing part fails the event amount load (8115, logged Failed, target unchanged).\n- No grant script: the view is internal, and the existing grants on fact_membership_events cover the new columns.\n- For the Tester: as MP-001 expects, earlier merged conditions that list these tables' columns (for example TC-007-051, TC-007-052 and TC-032-001) will fail regression until they are amended to add the new columns.\n\nTest-first: the first run had 2 of 14 of the Tester's tests passing; the final run passed 14 of 14 and 8 unit test(s), in 3 run(s)."
+  "notes": "Rework for DR-MOD-036-2, DEF-027. Cause: the MOD-012 Developer unit test [test_MOD012_dev].[test silver case only change in amount_status is written and logged as one update] put its two events in with amount_campaign_year left NULL. Under MOD-036, usp_load_silv_membership_events_segments copies amount_campaign_year from silv_event_amount (ASM-019 Q-081). So the load also corrected event 2 and logged 2 updates instead of 1. The load is right and is unchanged. Fix: in tests/tsqlt/test_MOD012_dev.sql (write_earlier_unit_tests), that test now gives both events amount_campaign_year 2025, the year on their silv_event_amount rows. The case-only amount_status change is then the only update, logged as ('Success', 0, 1, 0). The amended test is now the check that would have caught this. No other test, and none of the module's objects, changed. run_tests: 28 passed, 0 failed. Round-trip of MIG-0038: pass. check: pass.\n\nRework after DR-MOD-036-2 (DEF-027). Test-first: the first run had 14 of 14 of the Tester's tests passing; the final run passed 14 of 14 and 8 unit test(s), in 2 run(s)."
 }
