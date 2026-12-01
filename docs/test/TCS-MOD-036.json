@@ -1,0 +1,217 @@
+{
+  "meta": {
+    "artefact_type": "test_conditions",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "TCS-MOD-036",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-01T15:23:20Z",
+    "status": "approved",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/MP-001.json",
+      "docs/design/DES-001.json"
+    ],
+    "approval": {
+      "approved_by": "Mike (auto-approved)",
+      "approved_at": "2026-12-01T15:40:39Z",
+      "gate": "test_design_review",
+      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+    }
+  },
+  "module_id": "MOD-036",
+  "designed_from": [
+    "docs/specs/SPEC-001.json",
+    "docs/design/MP-001.json",
+    "docs/design/DES-001.json"
+  ],
+  "conditions": [
+    {
+      "id": "TC-036-001",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-03",
+      "category": "happy_path",
+      "description": "On the S29 events, every Join, Renewal and Readmission carries its amount Campaign Year from silv_event_amount in silver and gold, and Change and Lapse carry none. A Join whose first paid position is the next year counts its paid amount under that year.",
+      "preconditions": "assumes Q-081 answer (ASM-019). Fakes every table the three loads read or write. Events in silver and gold: 3601 'RN:PG1:2026' Renewal 2025-10-20 CY2026; 3602 'JN:PG2' Join 2023-11-01 CY2024; 3603 'LA:PG2:2026' Lapse 2026-02-01 CY2026; 3604 'RN:PG4:2026' Renewal 2025-10-25 CY2026; 3605 'CH:PG1:2026' Change 2026-01-10 CY2026; 3606 'JN:PG6' Join 2025-09-15 CY2025. silv_payment_events: PG1 2026, PG2 2024, PG4 2026, PG6 2026. S29 brnz_subs_payment rows: PG1 2026 400.00 'Fully Paid'; PG2 2026 120.00 'Bad Debt Write Off' and 30.00 'Fully Paid'; PG3 2026 80.00; PG4 2026 100.00 and -100.00 'No Payment'; PG5 2026 50.00 and -50.00; PG6 2025 30.00 and 2026 200.00; PG3 with no Campaign Year 75.00. There are no status rows. Runs usp_load_silv_event_amount, usp_load_silv_membership_events_segments and usp_load_fact_membership_events_segments.",
+      "expected": "Gold and silver (event_id, campaign_year, amount_campaign_year, paid_amount_gbp, paid_bad_debt_write_off_gbp): 3601 (2026, 2026, 400.0000, 0.0000); 3602 (2024, 2024, NULL, NULL); 3603 (2026, NULL, NULL, NULL); 3604 (2026, 2026, 0.0000, 0.0000); 3605 (2026, NULL, NULL, NULL); 3606 (2025, 2026, 200.0000, 0.0000). silv_event_amount: RN:PG1:2026 (2026, 400.0000, 0.0000), JN:PG2 (2024, NULL, NULL), RN:PG4:2026 (2026, 0.0000, 0.0000), JN:PG6 (2026, 200.0000, 0.0000). 0 gold events whose amount_campaign_year differs from silv_event_amount (Join, Renewal, Readmission) or is non-null (Change, Lapse).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-001 S29 events carry their amount Campaign Year in silver and gold and Change and Lapse have none]"
+    },
+    {
+      "id": "TC-036-002",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-029-03",
+      "category": "happy_path",
+      "description": "One usp_run_daily_load, with no separate call of the loads, leaves the S29 gold events with their amount Campaign Year and Bad Debt Write Off amounts.",
+      "preconditions": "assumes Q-081 answer (ASM-019). S29 as in TC-036-001. Every step of usp_run_daily_load and usp_run_payment_segments except the three MOD-036 loads is replaced by a spy: the Phase 1 bronze, silver and gold steps, the other 15 segment loads, the daily count and the gold daily fact. The run is unchanged by MOD-036. MOD-037 adds steps to usp_run_payment_segments, which this test does not stand in for.",
+      "expected": "fact_membership_events (event_id, campaign_year, amount_campaign_year, paid, bdwo): 3601 (2026, 2026, 400.0000, 0.0000); 3602 (2024, 2024, NULL, NULL); 3603 (2026, NULL, NULL, NULL); 3604 (2026, 2026, 0.0000, 0.0000); 3605 (2026, NULL, NULL, NULL); 3606 (2025, 2026, 200.0000, 0.0000). Under the daily run's run_id, etl_run_log has 'Success' rows for usp_run_daily_load, usp_run_payment_segments, silv_event_amount, silv_membership_events_segments and fact_membership_events_segments.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-002 one usp_run_daily_load fills amount_campaign_year and the Bad Debt Write Off amount on the gold events]"
+    },
+    {
+      "id": "TC-036-003",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-03",
+      "category": "boundary",
+      "description": "A Join with no paid position takes its own year as its amount Campaign Year. When a paid position appears later, a change of amount Campaign Year alone restates the same event in silver and gold.",
+      "preconditions": "assumes Q-081 answer (ASM-019) and Q-029. PJ1: Join 3611 'JN:PJ1' 2025-03-01, CY2025; no paid position, payment or status row. The loads run once. Then silv_payment_events gains (PJ1, 2026) and the loads run again under a fixed run_id. Only the amount Campaign Year changes: there are no attributes rows and no payments in either year.",
+      "expected": "After the first run, silver and gold 3611: amount_campaign_year 2025, paid NULL, bdwo NULL, amount_status 'No invoice'. After the second run: silv_event_amount ('JN:PJ1', 3611, 2026), and silver and gold 3611 with amount_campaign_year 2026, paid NULL, bdwo NULL, 'No invoice'. The second run's log rows: ('silver', 'silv_event_amount'), ('silver', 'silv_membership_events_segments') and ('gold', 'fact_membership_events_segments'), each 'Success' with 0 inserted, 1 updated and 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-003 a Join with no paid position takes its own year and a change of amount Campaign Year alone restates the event]"
+    },
+    {
+      "id": "TC-036-004",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-029-08",
+      "category": "reconciliation",
+      "description": "silv_event_amount, silv_membership_events and fact_membership_events keep every existing column with its name, type and nullability, and gain only the MOD-036 columns.",
+      "preconditions": "Reads the real tables, renamed by FakeTable, through tSQLt.Private_RenamedObjectLog and sys.columns. The existing columns are those of the MOD-034 tables and DES-001. datetime2 columns are compared by type name only.",
+      "expected": "Exactly these columns. silv_event_amount has 16: its 15 existing columns plus paid_bad_debt_write_off_gbp decimal(19,4) NULL. silv_membership_events has 30: its 28 existing columns plus paid_bad_debt_write_off_gbp decimal(19,4) NULL and amount_campaign_year int NULL. fact_membership_events has 29: its 27 existing columns plus the same two. 0 columns removed, renamed or retyped.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-004 the event tables keep every column and type and gain only the MOD-036 columns]"
+    },
+    {
+      "id": "TC-036-005",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-028"
+      ],
+      "acceptance_criterion_id": "AC-029-08",
+      "category": "reconciliation",
+      "description": "The changed loads keep every event row, event_nk, event_id and Phase 1 column. paid_amount_gbp, invoiced_subtotal_gbp, subs_amount_gbp and amount_status keep the values the MOD-034 rules give (AC-028-02 to AC-028-09).",
+      "preconditions": "Events in silver and gold, all CY2025 unless stated: PA1 Renewal 101 and Lapse 102; PA2 Renewal 201 and Change 202; PA3 Renewal 301 (2024-11-05) and Readmission 302 (2025-03-10); PA4 Renewal 401 and Readmission 402; PA5 Join 501 (CY2024, paid position 2025); PA9 Renewal 901; PA10 Renewal 1001; PA12 Renewal 1201 (CY2021). Status rows: PA1 'Fully Paid' 450.00; PA2 'Partially Paid' 450.00; PA3 'Fully Paid' 900.00; PA5 'Fully Paid' 200.00; PA9 'Bad Debt Write Off' 100.00; PA10 'Fully Paid' 450.00. Payments: PA1 300.00 and 150.00; PA2 200.00; PA3 500.00 and 400.00; PA4 450.00; PA5 2024 30.00 and 2025 200.00; PA9 'Bad Debt Write Off' 60.00 and 20.00. Snapshots of the Phase 1 columns are taken before the loads.",
+      "expected": "Silver and gold Phase 1 snapshots after the loads equal those before. Counts by event_type in both tables: Change 1, Join 1, Lapse 1, Readmission 2, Renewal 7. (event_id, subs, invoiced, amount_status, paid), the same in silver and gold: 101 (450, 450, 'Invoiced', 450); 102 all NULL; 201 (450, 450, 'Invoiced', 200); 202 all NULL; 301 (NULL, NULL, 'Counted on another event', NULL); 302 (900, 900, 'Invoiced', 900); 401 (NULL, NULL, 'No invoice', NULL); 402 (NULL, NULL, 'No invoice', 450); 501 (200, 200, 'Invoiced', 200); 901 (100, 100, 'Invoiced', 80); 1001 (450, 450, 'Invoiced', NULL); 1201 (NULL, NULL, 'Before invoice data', NULL). All amounts are at 4 dp. silv_event_amount holds exactly the 10 Join, Renewal and Readmission rows, with these values and amount_campaign_year 2025, or 2021 for 1201.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-005 the changed loads keep every event row and id and the invoiced and paid amounts and amount_status as before]"
+    },
+    {
+      "id": "TC-036-006",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-030-01",
+      "category": "happy_path",
+      "description": "The carrying event takes its contact-year's Bad Debt Write Off part beside the paid amount: all Bad Debt Write Off rows, a mixed year split row by row, and 0.00 where there are payment rows but none is Bad Debt Write Off.",
+      "preconditions": "assumes Q-078 answer (ASM-019). PA9: Renewal 901 CY2025; status 'Bad Debt Write Off' 100.00; payments 'Bad Debt Write Off' 60.00 and 20.00. PD1: Renewal 3621 'RN:PD1:2026' CY2026; payments 200.00 'Partially Paid', 150.00 'Bad Debt Write Off' and -10.00 'Bad Debt Write Off'. PG1: Renewal 3601 CY2026; payment 400.00 'Fully Paid'.",
+      "expected": "In silv_event_amount, silv_membership_events and fact_membership_events (event_id, invoiced, paid, bdwo): 901 (100.0000, 80.0000, 80.0000); 3621 (NULL, 340.0000, 140.0000); 3601 (NULL, 400.0000, 0.0000).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-006 PA9 PD1 and PG1 carry their Bad Debt Write Off part beside the paid amount in all three tables]"
+    },
+    {
+      "id": "TC-036-007",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-030-01",
+      "category": "nulls",
+      "description": "The Bad Debt Write Off amount is null wherever the paid amount is null: on a carrier with no payment rows in its year (even when another year has Bad Debt Write Off rows), on the event counted on another event, and on every Change and Lapse, even when the contact-year has Bad Debt Write Off rows.",
+      "preconditions": "assumes Q-078 answer (ASM-019). All CY2025. PA1: Renewal 101 and Lapse 102; status 'Fully Paid' 450.00; payments 300.00 'Fully Paid' and 150.00 'Bad Debt Write Off'. PA2: Renewal 201 and Change 202; status 'Partially Paid' 450.00; payment 200.00 'Bad Debt Write Off'. PA3: Renewal 301 (2024-11-05) and Readmission 302 (2025-03-10); status 'Fully Paid' 900.00; payments 500.00 'Fully Paid' and 400.00 'Bad Debt Write Off'. PA10: Renewal 1001; status 'Fully Paid' 450.00; only payment row 2024 90.00 'Bad Debt Write Off'.",
+      "expected": "Silver and gold (event_id, paid, bdwo): 101 (450.0000, 150.0000); 102 (NULL, NULL); 201 (200.0000, 200.0000); 202 (NULL, NULL); 301 (NULL, NULL); 302 (900.0000, 400.0000); 1001 (NULL, NULL). silv_event_amount has the same values for 101, 201, 301, 302 and 1001. Across the three tables, 0 events have a non-null bdwo with a null paid amount, and 0 Change or Lapse events have a non-null bdwo.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-007 the Bad Debt Write Off amount is null wherever the paid amount is null and on every Change and Lapse]"
+    },
+    {
+      "id": "TC-036-008",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-030-01",
+      "category": "boundary",
+      "description": "vw_silv_contact_year_paid_amount adds paid_bad_debt_write_off_gbp, at full source precision, over the same live rows with a Campaign Year whose payment_status is 'Bad Debt Write Off' as the database collation compares it. Its rows and paid_amount_gbp are unchanged and still include the Bad Debt Write Off rows.",
+      "preconditions": "assumes Q-078 answer (ASM-019). Only brnz_subs_payment rows. V1 2026: 'Bad Debt Write Off' 12.345678 and 'Fully Paid' 50.000000. V2 2026: 'bad debt write off' 30.000000 and 'BAD DEBT WRITE OFF ' (trailing space) 5.000000. V3 2026: 'Bad Debt Write Off' 40.000000 soft-deleted and 'Fully Paid' 10.000000. V4 2026: 'Bad Debt Write Off' NULL and 'Fully Paid' 25.000000. V5: Campaign Year NULL, 'Bad Debt Write Off' 75.000000. V6 2026: payment_status NULL, 15.000000. V7 2025: 'Bad Debt Write Off' -20.000000 and 'Fully Paid' 100.000000. The design says the status is compared as the database collation compares it (case-insensitive, trailing spaces ignored).",
+      "expected": "Exactly six view rows (contact_no, campaign_year, paid_amount_gbp, paid_bad_debt_write_off_gbp): (V1, 2026, 62.345678, 12.345678); (V2, 2026, 35.000000, 35.000000); (V3, 2026, 10.000000, 0.000000); (V4, 2026, 25.000000, 0.000000); (V6, 2026, 15.000000, 0.000000); (V7, 2025, 80.000000, -20.000000). There is no row for V5.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-008 the contact-year view adds the Bad Debt Write Off part of the live rows at full precision]"
+    },
+    {
+      "id": "TC-036-009",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-030-01",
+      "category": "boundary",
+      "description": "The event's Bad Debt Write Off amount is the contact-year sum rounded to 4 dp, as paid_amount_gbp is, and a negative Bad Debt Write Off part stays negative.",
+      "preconditions": "assumes Q-078 answer (ASM-019). V1: Renewal 3631 'RN:V1:2026' CY2026; payments 'Bad Debt Write Off' 12.345678 and 'Fully Paid' 50.000000. V7: Renewal 3637 'RN:V7:2025' CY2025; payments 'Bad Debt Write Off' -20.000000 and 'Fully Paid' 100.000000.",
+      "expected": "In all three tables (event_id, paid, bdwo): 3631 (62.3457, 12.3457), rounded rather than truncated to 12.3456; 3637 (80.0000, -20.0000).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-009 the event Bad Debt Write Off amount is rounded to 4 dp and a negative part stays negative]"
+    },
+    {
+      "id": "TC-036-010",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-030-01",
+      "category": "happy_path",
+      "description": "A change of a payment row's status alone, with the same amount, restates the same event's Bad Debt Write Off amount in place on the next load, in all three tables, with no new row.",
+      "preconditions": "PG1: Renewal 3601 'RN:PG1:2026' CY2026; payment 36001 400.00 'Fully Paid'. The loads run once. Then row 36001 becomes 'Bad Debt Write Off' and the loads run again under a fixed run_id.",
+      "expected": "silv_event_amount and silver each hold one row (3601, 'RN:PG1:2026', paid 400.0000, bdwo 400.0000), and gold holds one row (3601, 400.0000, 400.0000). The second run logs silv_event_amount, silv_membership_events_segments and fact_membership_events_segments each 'Success' with 0 inserted, 1 updated and 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-010 a payment status change to Bad Debt Write Off restates the same event in place]"
+    },
+    {
+      "id": "TC-036-011",
+      "requirement_ids": [
+        "REQ-030",
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-030-01",
+      "category": "idempotency",
+      "description": "Rerunning the three loads on unchanged data changes no row in silv_event_amount, silv_membership_events or fact_membership_events, and logs no change.",
+      "preconditions": "S29 as in TC-036-001. The loads run once, whole-table snapshots of the three tables are taken, and the loads run again under a fixed run_id.",
+      "expected": "All three tables equal their snapshots. The second run logs silv_event_amount, silv_membership_events_segments and fact_membership_events_segments each 'Success' with 0 inserted, 0 updated and 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-011 a rerun on unchanged data changes no row and logs no change]"
+    },
+    {
+      "id": "TC-036-012",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-030-01",
+      "category": "negative",
+      "description": "Error path: a Bad Debt Write Off amount that cannot be held in decimal(19,4), while the paid amount itself fits, fails usp_load_silv_event_amount. The load logs Failed, re-raises the error and leaves silv_event_amount unchanged.",
+      "preconditions": "Runs without the tSQLt transaction. PA1: Renewal 101 CY2025; status 'Fully Paid' 450.00; payments 300.00 and 150.00. The event amount load runs once and silv_event_amount is snapshotted. Then PA1's 150.00 row becomes 250.00, a change that would show if kept. PO1 gets Renewal 3641 'RN:PO1:2026' CY2026 with payments 1000000000000000.000000 'Bad Debt Write Off' and -1000000000000000.000000 'Fully Paid'. Its paid amount is 0, but its Bad Debt Write Off part overflows decimal(19,4). The load runs again.",
+      "expected": "The call raises error 8115 to the caller. silv_event_amount equals the snapshot: PA1 is still paid 450.0000 and there is no PO1 row. etl_run_log holds two silv_event_amount rows: 'Success' with no error message, and 'Failed' with an error message.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-012 an overflowing Bad Debt Write Off amount fails the event amount load logs Failed and changes nothing]"
+    },
+    {
+      "id": "TC-036-013",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-030-05",
+      "category": "reconciliation",
+      "description": "The sum of paid_bad_debt_write_off_gbp, the number of events with a non-null value, and each event's value matched on event_id are the same in silv_event_amount, silv_membership_events and fact_membership_events.",
+      "preconditions": "Events: PA1 Renewal 101 and Lapse 102 (payments 300.00 and 150.00 'Fully Paid'); PA3 Renewal 301 and Readmission 302 (500.00 and 400.00 'Fully Paid'); PA9 Renewal 901 ('Bad Debt Write Off' 60.00 and 20.00); PA10 Renewal 1001 (no payments); PG1 Renewal 3601 CY2026 (400.00 'Fully Paid'); PD1 Renewal 3621 CY2026 (200.00 'Partially Paid', 150.00 and -10.00 'Bad Debt Write Off'). The others are CY2025. No status rows.",
+      "expected": "bdwo by event_id, the same in silver and gold: 101 0.0000, 102 NULL, 301 NULL, 302 0.0000, 901 80.0000, 1001 NULL, 3601 0.0000, 3621 140.0000. silv_event_amount has the same values for every event except 102. The sum is 220.0000 with 5 non-null values in each of the three tables.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-013 the Bad Debt Write Off sum and non-null count agree in silv_event_amount silver and gold event by event]"
+    },
+    {
+      "id": "TC-036-014",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-030-05",
+      "category": "negative",
+      "description": "Error path: the extended silver-to-gold check of usp_load_fact_membership_events_segments fails when only the Bad Debt Write Off sum and non-null count differ between silver and gold. The load logs Failed, raises the error and leaves gold unchanged.",
+      "preconditions": "Runs without the tSQLt transaction. Only the gold event load runs. Silver: 9001 (method 0, 'Invoiced', subs 100.00, invoiced 100.00, paid 50.00, bdwo NULL), with no gold row; 9003 (method 0, 'Invoiced', 10.00, 10.00, paid 10.00, bdwo 10.00). Gold: 9002 (method 0, 'Invoiced', 100.00, 100.00, paid 50.00, bdwo 50.00, amount_campaign_year 2026), with no silver row; 9003 as silver but bdwo NULL and amount_campaign_year NULL. Counts by method and by status, the invoiced and subs sums, the paid sum and the paid count all agree. Only the bdwo sum (10 against 60) and count (1 against 2) differ.",
+      "expected": "An error reaches the caller. fact_membership_events is unchanged: 9002 (50.0000, 50.0000, 2026) and 9003 (10.0000, NULL, NULL). etl_run_log holds one row: ('gold', 'fact_membership_events_segments', 'Failed') with an error message.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD036].[test TC-036-014 the gold event check fails when only the Bad Debt Write Off sums differ and leaves gold unchanged]"
+    }
+  ]
+}
