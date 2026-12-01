@@ -662,6 +662,8 @@ BEGIN
         (N'silv_membership_events', N'local_group_id', N'int', 0),
         (N'silv_membership_events', N'contact_country_id', N'int', 0),
         (N'silv_membership_events', N'paid_amount_gbp', N'decimal(19,4)', 1),
+        (N'silv_membership_events', N'paid_bad_debt_write_off_gbp', N'decimal(19,4)', 1),
+        (N'silv_membership_events', N'amount_campaign_year', N'int', 1),
         (N'fact_membership_events', N'event_id', N'int', 0),
         (N'fact_membership_events', N'event_type', N'varchar(20)', 0),
         (N'fact_membership_events', N'event_subtype', N'varchar(20)', 0),
@@ -689,6 +691,8 @@ BEGIN
         (N'fact_membership_events', N'local_group_id', N'int', 0),
         (N'fact_membership_events', N'contact_country_id', N'int', 0),
         (N'fact_membership_events', N'paid_amount_gbp', N'decimal(19,4)', 1),
+        (N'fact_membership_events', N'paid_bad_debt_write_off_gbp', N'decimal(19,4)', 1),
+        (N'fact_membership_events', N'amount_campaign_year', N'int', 1),
         (N'silv_event_amount', N'event_nk', N'nvarchar(220)', 0),
         (N'silv_event_amount', N'event_id', N'int', 0),
         (N'silv_event_amount', N'contact_no', N'nvarchar(200)', 0),
@@ -703,7 +707,8 @@ BEGIN
         (N'silv_event_amount', N'load_id', N'bigint', 0),
         (N'silv_event_amount', N'created_at', N'datetime2', 0),
         (N'silv_event_amount', N'updated_at', N'datetime2', 0),
-        (N'silv_event_amount', N'paid_amount_gbp', N'decimal(19,4)', 1)
+        (N'silv_event_amount', N'paid_amount_gbp', N'decimal(19,4)', 1),
+        (N'silv_event_amount', N'paid_bad_debt_write_off_gbp', N'decimal(19,4)', 1)
     ) AS v(table_name, column_name, type_text, is_nullable);
 
     EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';
