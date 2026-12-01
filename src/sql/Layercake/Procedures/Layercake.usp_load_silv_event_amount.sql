@@ -22,6 +22,10 @@
                             it lands with no status row too; null on every
                             other event and where the view has no row
                             (REQ-028, RULE-185 to RULE-187, Q-070, Q-071)
+      Bad Debt Write Off    the same view's paid_bad_debt_write_off_gbp on
+                            the same event, rounded to 4 dp like the paid
+                            amount, so it is null exactly where the paid
+                            amount is null (MOD-036, REQ-030, RULE-200)
       amount_status         first case of RULE-088 that applies
       invoice match         for the REQ-009 checks only (RULE-084 to
                             RULE-086, RULE-089), from 2022
@@ -71,7 +75,8 @@ BEGIN
             subs_amount_gbp       decimal(19,4) NULL,
             invoiced_subtotal_gbp decimal(19,4) NULL,
             amount_status         varchar(30)   COLLATE DATABASE_DEFAULT NULL,
-            paid_amount_gbp       decimal(19,4) NULL
+            paid_amount_gbp       decimal(19,4) NULL,
+            paid_bad_debt_write_off_gbp decimal(19,4) NULL
         );
 
         -- Amount Campaign Year (RULE-032, Q-029).
@@ -170,8 +175,10 @@ BEGIN
         WHERE ev.match_rank IS NOT NULL;
 
         -- Amounts and amount_status (RULE-033, RULE-035, RULE-040, RULE-041, RULE-088).
-        -- The paid amount follows amount_rank alone, so it lands whatever amount_status
-        -- says (RULE-185). The casts to the events' decimal(19,4) fail the load on an
+        -- The paid amount and its Bad Debt Write Off part follow amount_rank alone, so they
+        -- land whatever amount_status says (RULE-185, RULE-200). The view gives both or
+        -- neither, so the Bad Debt Write Off part is null exactly where the paid amount is.
+        -- The casts to the events' decimal(19,4) round to 4 dp and fail the load on an
         -- overflowing amount.
         UPDATE ev
         SET match_outcome =
@@ -197,7 +204,9 @@ BEGIN
                      ELSE 'Invoiced'
                 END,
             paid_amount_gbp =
-                CASE WHEN ev.amount_rank = 1 THEN CAST(pa.paid_amount_gbp AS decimal(19,4)) END
+                CASE WHEN ev.amount_rank = 1 THEN CAST(pa.paid_amount_gbp AS decimal(19,4)) END,
+            paid_bad_debt_write_off_gbp =
+                CASE WHEN ev.amount_rank = 1 THEN CAST(pa.paid_bad_debt_write_off_gbp AS decimal(19,4)) END
         FROM #event AS ev
         LEFT JOIN Layercake.brnz_subs_status AS s
             ON  s.[Contact No.] = ev.contact_no
@@ -216,38 +225,41 @@ BEGIN
 
         -- Strings compare as bytes, so a case-only change still lands.
         UPDATE t
-        SET event_id              = ev.event_id,
-            contact_no            = ev.contact_no,
-            event_type            = ev.event_type,
-            event_date            = ev.event_date,
-            amount_campaign_year  = ev.amount_campaign_year,
-            invoice_rec_id        = ev.invoice_rec_id,
-            match_outcome         = ev.match_outcome,
-            subs_amount_gbp       = ev.subs_amount_gbp,
-            invoiced_subtotal_gbp = ev.invoiced_subtotal_gbp,
-            amount_status         = ev.amount_status,
-            paid_amount_gbp       = ev.paid_amount_gbp,
-            load_id               = @log_id,
-            updated_at            = @now
+        SET event_id                    = ev.event_id,
+            contact_no                  = ev.contact_no,
+            event_type                  = ev.event_type,
+            event_date                  = ev.event_date,
+            amount_campaign_year        = ev.amount_campaign_year,
+            invoice_rec_id              = ev.invoice_rec_id,
+            match_outcome               = ev.match_outcome,
+            subs_amount_gbp             = ev.subs_amount_gbp,
+            invoiced_subtotal_gbp       = ev.invoiced_subtotal_gbp,
+            amount_status               = ev.amount_status,
+            paid_amount_gbp             = ev.paid_amount_gbp,
+            paid_bad_debt_write_off_gbp = ev.paid_bad_debt_write_off_gbp,
+            load_id                     = @log_id,
+            updated_at                  = @now
         FROM Layercake.silv_event_amount AS t
         INNER JOIN #event AS ev
             ON ev.event_nk = t.event_nk
         WHERE EXISTS (SELECT ev.event_id, CAST(ev.contact_no AS varbinary(400)), CAST(ev.event_type AS varbinary(20)),
                              ev.event_date, ev.amount_campaign_year, ev.invoice_rec_id, ev.match_outcome,
-                             ev.subs_amount_gbp, ev.invoiced_subtotal_gbp, ev.amount_status, ev.paid_amount_gbp
+                             ev.subs_amount_gbp, ev.invoiced_subtotal_gbp, ev.amount_status, ev.paid_amount_gbp,
+                             ev.paid_bad_debt_write_off_gbp
                       EXCEPT
                       SELECT t.event_id, CAST(t.contact_no AS varbinary(400)), CAST(t.event_type AS varbinary(20)),
                              t.event_date, t.amount_campaign_year, t.invoice_rec_id, t.match_outcome,
-                             t.subs_amount_gbp, t.invoiced_subtotal_gbp, t.amount_status, t.paid_amount_gbp);
+                             t.subs_amount_gbp, t.invoiced_subtotal_gbp, t.amount_status, t.paid_amount_gbp,
+                             t.paid_bad_debt_write_off_gbp);
         SET @upd = @@ROWCOUNT;
 
         INSERT INTO Layercake.silv_event_amount
             (event_nk, event_id, contact_no, event_type, event_date, amount_campaign_year, invoice_rec_id,
              match_outcome, subs_amount_gbp, invoiced_subtotal_gbp, amount_status, paid_amount_gbp,
-             load_id, created_at, updated_at)
+             paid_bad_debt_write_off_gbp, load_id, created_at, updated_at)
         SELECT ev.event_nk, ev.event_id, ev.contact_no, ev.event_type, ev.event_date, ev.amount_campaign_year,
                ev.invoice_rec_id, ev.match_outcome, ev.subs_amount_gbp, ev.invoiced_subtotal_gbp, ev.amount_status,
-               ev.paid_amount_gbp, @log_id, @now, @now
+               ev.paid_amount_gbp, ev.paid_bad_debt_write_off_gbp, @log_id, @now, @now
         FROM #event AS ev
         WHERE NOT EXISTS (SELECT 1 FROM Layercake.silv_event_amount AS t WHERE t.event_nk = ev.event_nk);
         SET @ins = @@ROWCOUNT;

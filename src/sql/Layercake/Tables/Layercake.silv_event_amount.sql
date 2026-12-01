@@ -16,6 +16,8 @@ CREATE TABLE Layercake.silv_event_amount
     updated_at            datetime2(3)  NOT NULL CONSTRAINT DF_Layercake_silv_event_amount_updated_at DEFAULT SYSDATETIME(),
     -- MOD-034 (REQ-028, ADR-017): the contact-year's paid amount on the amount event, null elsewhere.
     paid_amount_gbp       decimal(19,4) NULL,
+    -- MOD-036 (REQ-030, RULE-199, RULE-200): its Bad Debt Write Off part, null exactly where paid_amount_gbp is null.
+    paid_bad_debt_write_off_gbp decimal(19,4) NULL,
     CONSTRAINT PK_Layercake_silv_event_amount PRIMARY KEY CLUSTERED (event_nk),
     -- RULE-088, Q-045: the six amount_status values; 'Unmapped lines' is retired.
     CONSTRAINT CK_Layercake_silv_event_amount_amount_status CHECK (amount_status IN

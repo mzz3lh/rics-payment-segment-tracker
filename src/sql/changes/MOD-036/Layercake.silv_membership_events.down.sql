@@ -1,0 +1,2 @@
+ALTER TABLE Layercake.silv_membership_events DROP COLUMN amount_campaign_year;
+ALTER TABLE Layercake.silv_membership_events DROP COLUMN paid_bad_debt_write_off_gbp;
