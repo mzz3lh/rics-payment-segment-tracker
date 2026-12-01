@@ -23,6 +23,11 @@
     contact_country_id reaches the own country's regions. No foreign keys.
     RPST (MOD-034, REQ-028, RULE-190): paid_amount_gbp added by change
     script, an additive measure copied from silver.
+    RPST (MOD-036, REQ-029, REQ-030, RULE-196, RULE-200):
+    paid_bad_debt_write_off_gbp (additive measure) and
+    amount_campaign_year (-> dim_campaign_year, no foreign key) added by
+    change script, copied from silver. Paid amounts are summed by
+    amount_campaign_year; every other measure keeps campaign_year.
 ====================================================================*/
 
 create table Layercake.fact_membership_events
@@ -54,5 +59,7 @@ create table Layercake.fact_membership_events
     amount_status           varchar(30) null,
     local_group_id          int not null,           -- -> dim_local_group (MOD-032)
     contact_country_id      int not null,           -- -> dim_country: the member's OWN country (MOD-032)
-    paid_amount_gbp         decimal(19, 4) null     -- additive measure: paid amount on the amount event only (MOD-034)
+    paid_amount_gbp         decimal(19, 4) null,    -- additive measure: paid amount on the amount event only (MOD-034)
+    paid_bad_debt_write_off_gbp decimal(19, 4) null, -- additive measure: its Bad Debt Write Off part (MOD-036)
+    amount_campaign_year    int null                -- -> dim_campaign_year: year the paid amounts sum under (MOD-036)
 );

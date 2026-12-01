@@ -1,0 +1,134 @@
+{
+  "meta": {
+    "artefact_type": "test_results",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-01T15:59:33Z",
+    "status": "for_review",
+    "artefact_id": "TR-MOD-036-1",
+    "source_artefacts": [
+      "CN-MOD-036",
+      "TCS-MOD-036",
+      "tests/tsqlt/test_MOD036.sql"
+    ]
+  },
+  "module_id": "MOD-036",
+  "loop_number": 1,
+  "run": {
+    "environment": "test",
+    "commit": "750ce858a4c23d2b90e607a80e52efae9caefef0",
+    "started_at": "2026-12-01T15:47:02Z",
+    "finished_at": "2026-12-01T15:58:31Z"
+  },
+  "results": [
+    {
+      "test_condition_id": "TC-036-001",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-002",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-003",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-004",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-005",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-006",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-007",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-008",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-009",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-010",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-011",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-012",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-013",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-014",
+      "outcome": "pass"
+    }
+  ],
+  "requirement_status": [
+    {
+      "requirement_id": "REQ-028",
+      "status": "met"
+    },
+    {
+      "requirement_id": "REQ-029",
+      "status": "met"
+    },
+    {
+      "requirement_id": "REQ-030",
+      "status": "met"
+    }
+  ],
+  "regression": {
+    "ran": 941,
+    "failed": [
+      {
+        "test": "[test_MOD007].[test TC-007-051 silv_membership_events keeps Phase 1 columns the nine columns left after MOD-012 and the two MOD-032 columns]",
+        "outcome": "error",
+        "message": "Message: String or binary data would be truncated in table 'RPST_Test.tSQLt.tSQLt_tempobject_228db5ca97e74e28a65191ca5d4a4b21', column 'column_name'. Truncated value: 'paid_bad_debt_write_off'. | Procedure: <NULL> (2) | Severity, State: 16, 1 | Number: 262"
+      },
+      {
+        "test": "[test_MOD007].[test TC-007-052 fact_membership_events keeps Phase 1 columns the nine columns left after MOD-012 and the two MOD-032 columns]",
+        "outcome": "error",
+        "message": "Message: String or binary data would be truncated in table 'RPST_Test.tSQLt.tSQLt_tempobject_fd1cf2f53608428e94083b674ef92ce2', column 'column_name'. Truncated value: 'paid_bad_debt_write_off'. | Procedure: <NULL> (2) | Severity, State: 16, 1 | Number: 262"
+      },
+      {
+        "test": "[test_MOD012].[test TC-012-021 silver load updates only differing rows and never inserts deletes or touches Phase 1 columns]",
+        "outcome": "fail",
+        "message": "etl_run_log row  Unexpected/missing resultset rows!  |_m_|status |rows_inserted|rows_updated|rows_deleted|has_finished_at|has_error_message|  +---+-------+-------------+------------+------------+---------------+-----------------+  |<  |Success|0           "
+      },
+      {
+        "test": "[test_MOD012_dev].[test silver case only change in amount_status is written and logged as one update]",
+        "outcome": "fail",
+        "message": "etl_run_log row  Unexpected/missing resultset rows!  |_m_|status |rows_inserted|rows_updated|rows_deleted|  +---+-------+-------------+------------+------------+  |<  |Success|0            |1           |0           |  |>  |Success|0            |2          "
+      },
+      {
+        "test": "[test_MOD032].[test TC-032-001 events and annual rate base tables gain local_group_id and contact_country_id int not null]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|table_name            |column_count|  +---+----------------------+------------+  |<  |fact_membership_events|27          |  |<  |silv_membership_events|28          |  |=  |silv_annual_rate_base |13          |  |=  |"
+      },
+      {
+        "test": "[test_MOD034].[test TC-034-016 the event tables keep every column and type and gain paid_amount_gbp decimal 19 4 null]",
+        "outcome": "fail",
+        "message": "Unexpected/missing resultset rows!  |_m_|table_name            |column_name                |type_text       |is_nullable|  +---+----------------------+---------------------------+----------------+-----------+  |=  |fact_membership_events|amount_status     "
+      }
+    ]
+  },
+  "verdict": "fail",
+  "defect_report_ref": "DR-MOD-036-1"
+}

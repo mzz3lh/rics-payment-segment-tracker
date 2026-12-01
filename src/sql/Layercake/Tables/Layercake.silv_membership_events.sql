@@ -22,6 +22,9 @@
 --  country, both written by usp_load_silv_membership_events.
 --  RPST (MOD-034, REQ-028): paid_amount_gbp added by change script,
 --  written by usp_load_silv_membership_events_segments.
+--  RPST (MOD-036, REQ-029, REQ-030): paid_bad_debt_write_off_gbp and
+--  amount_campaign_year added by change script, written by
+--  usp_load_silv_membership_events_segments from silv_event_amount.
 ----------------------------------------------------
 create table Layercake.silv_membership_events
 (
@@ -52,7 +55,9 @@ create table Layercake.silv_membership_events
     amount_status           varchar(30) null,
     local_group_id          int not null,               -- -> silv_ref_local_group (0 = Unknown: no usable local group) (MOD-032)
     contact_country_id      int not null,               -- -> silv_ref_country: the member's OWN country (MOD-032)
-    paid_amount_gbp         decimal(19, 4) null         -- paid amount on the amount event only (MOD-034)
+    paid_amount_gbp         decimal(19, 4) null,        -- paid amount on the amount event only (MOD-034)
+    paid_bad_debt_write_off_gbp decimal(19, 4) null,    -- its Bad Debt Write Off part, null where paid_amount_gbp is null (MOD-036)
+    amount_campaign_year    int null                    -- Campaign Year the amounts belong to; null on Change and Lapse (MOD-036)
 );
 
 -- primary incremental diff key

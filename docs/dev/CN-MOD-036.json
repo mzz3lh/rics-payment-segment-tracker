@@ -1,0 +1,148 @@
+{
+  "meta": {
+    "artefact_type": "change_note",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "CN-MOD-036",
+    "version": 2,
+    "produced_by": "developer",
+    "produced_at": "2026-12-01T16:22:19Z",
+    "status": "for_review",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/DES-001.json",
+      "docs/design/MP-001.json",
+      "docs/test/TCS-MOD-036.json",
+      "tests/tsqlt/test_MOD036.sql"
+    ]
+  },
+  "module_id": "MOD-036",
+  "branch": "agent/developer/MOD-036-bad-debt-write-off-and-amount-campaign-y",
+  "commit": "9e739346aeca22c4ad8c13dc6e8392160a3a8e69",
+  "requirement_ids": [
+    "REQ-029",
+    "REQ-030",
+    "REQ-028"
+  ],
+  "objects_changed": [
+    {
+      "path": "src/sql/Layercake/Views/Layercake.vw_silv_contact_year_paid_amount.sql",
+      "object": "Layercake.vw_silv_contact_year_paid_amount",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Tables/Layercake.silv_event_amount.sql",
+      "object": "Layercake.silv_event_amount",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_load_silv_event_amount.sql",
+      "object": "Layercake.usp_load_silv_event_amount",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Tables/Layercake.silv_membership_events.sql",
+      "object": "Layercake.silv_membership_events",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Tables/Layercake.fact_membership_events.sql",
+      "object": "Layercake.fact_membership_events",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_load_silv_membership_events_segments.sql",
+      "object": "Layercake.usp_load_silv_membership_events_segments",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_load_fact_membership_events_segments.sql",
+      "object": "Layercake.usp_load_fact_membership_events_segments",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-028",
+        "REQ-029",
+        "REQ-030"
+      ]
+    }
+  ],
+  "unit_tests": [
+    "[test_MOD036_dev].[test a negative Bad Debt Write Off part is rounded half away from zero to 4 dp]",
+    "[test_MOD036_dev].[test a negative overflowing Bad Debt Write Off part fails the event amount load and changes nothing]",
+    "[test_MOD036_dev].[test a pre-2022 carrier takes its Bad Debt Write Off part and stays Before invoice data]",
+    "[test_MOD036_dev].[test the event amount load logs inserts then one Bad Debt Write Off only update]",
+    "[test_MOD036_dev].[test the gold check fails when only the count of non-null Bad Debt Write Off amounts differs]",
+    "[test_MOD036_dev].[test the gold load copies an amount_campaign_year only change and logs one update]",
+    "[test_MOD036_dev].[test the silver segments load copies amount_campaign_year and gives a Change event nulls]",
+    "[test_MOD036_dev].[test the silver segments load updates on an amount_campaign_year only change and a rerun updates nothing]"
+  ],
+  "migrations": [
+    {
+      "id": "MIG-0038",
+      "up_script": "src/sql/deploy/MIG-0038_MOD-036_bad-debt-write-off-and-amount-campaign-y.up.sql",
+      "down_script": "src/sql/deploy/MIG-0038_MOD-036_bad-debt-write-off-and-amount-campaign-y.down.sql",
+      "rollback_test": {
+        "commit": "9e739346aeca22c4ad8c13dc6e8392160a3a8e69",
+        "run_at": "2026-12-01T16:22:13.006290+00:00",
+        "result": "pass",
+        "steps": [
+          {
+            "step": "up applies and records 'up'",
+            "ok": true
+          },
+          {
+            "step": "second up changes nothing",
+            "ok": true
+          },
+          {
+            "step": "down restores the pre-migration schema",
+            "ok": true
+          },
+          {
+            "step": "down records 'down'",
+            "ok": true
+          },
+          {
+            "step": "second down changes nothing",
+            "ok": true
+          },
+          {
+            "step": "re-apply after rollback matches first apply",
+            "ok": true
+          }
+        ],
+        "database": "RPST_Dev"
+      }
+    }
+  ],
+  "notes": "Rework for DR-MOD-036-2, DEF-027. Cause: the MOD-012 Developer unit test [test_MOD012_dev].[test silver case only change in amount_status is written and logged as one update] put its two events in with amount_campaign_year left NULL. Under MOD-036, usp_load_silv_membership_events_segments copies amount_campaign_year from silv_event_amount (ASM-019 Q-081). So the load also corrected event 2 and logged 2 updates instead of 1. The load is right and is unchanged. Fix: in tests/tsqlt/test_MOD012_dev.sql (write_earlier_unit_tests), that test now gives both events amount_campaign_year 2025, the year on their silv_event_amount rows. The case-only amount_status change is then the only update, logged as ('Success', 0, 1, 0). The amended test is now the check that would have caught this. No other test, and none of the module's objects, changed. run_tests: 28 passed, 0 failed. Round-trip of MIG-0038: pass. check: pass.\n\nRework after DR-MOD-036-2 (DEF-027). Test-first: the first run had 14 of 14 of the Tester's tests passing; the final run passed 14 of 14 and 8 unit test(s), in 2 run(s)."
+}

@@ -1,0 +1,1 @@
+ALTER TABLE Layercake.silv_event_amount DROP COLUMN paid_bad_debt_write_off_gbp;

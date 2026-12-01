@@ -1,0 +1,109 @@
+{
+  "meta": {
+    "artefact_type": "test_results",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-01T16:19:29Z",
+    "status": "for_review",
+    "artefact_id": "TR-MOD-036-2",
+    "source_artefacts": [
+      "CN-MOD-036",
+      "TCS-MOD-036",
+      "tests/tsqlt/test_MOD036.sql"
+    ]
+  },
+  "module_id": "MOD-036",
+  "loop_number": 2,
+  "run": {
+    "environment": "test",
+    "commit": "750ce858a4c23d2b90e607a80e52efae9caefef0",
+    "started_at": "2026-12-01T16:07:39Z",
+    "finished_at": "2026-12-01T16:19:15Z"
+  },
+  "results": [
+    {
+      "test_condition_id": "TC-036-001",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-002",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-003",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-004",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-005",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-006",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-007",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-008",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-009",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-010",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-011",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-012",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-013",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-036-014",
+      "outcome": "pass"
+    }
+  ],
+  "requirement_status": [
+    {
+      "requirement_id": "REQ-028",
+      "status": "met"
+    },
+    {
+      "requirement_id": "REQ-029",
+      "status": "met"
+    },
+    {
+      "requirement_id": "REQ-030",
+      "status": "met"
+    }
+  ],
+  "regression": {
+    "ran": 941,
+    "failed": [
+      {
+        "test": "[test_MOD012_dev].[test silver case only change in amount_status is written and logged as one update]",
+        "outcome": "fail",
+        "message": "etl_run_log row  Unexpected/missing resultset rows!  |_m_|status |rows_inserted|rows_updated|rows_deleted|  +---+-------+-------------+------------+------------+  |<  |Success|0            |1           |0           |  |>  |Success|0            |2          "
+      }
+    ]
+  },
+  "verdict": "fail",
+  "defect_report_ref": "DR-MOD-036-2"
+}

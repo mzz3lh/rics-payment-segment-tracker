@@ -9,8 +9,12 @@
     subs_amount_gbp and invoiced_subtotal_gbp. From MOD-034 (REQ-028,
     RULE-190) it also copies paid_amount_gbp, and the check also requires
     an equal sum of paid_amount_gbp and an equal number of events with a
-    non-null paid_amount_gbp. The check runs inside the transaction, so a
-    failed check leaves the fact unchanged. Logged.
+    non-null paid_amount_gbp. From MOD-036 (REQ-029, REQ-030, RULE-200)
+    it also copies paid_bad_debt_write_off_gbp and amount_campaign_year,
+    and the check also requires an equal sum of
+    paid_bad_debt_write_off_gbp and an equal number of events with a
+    non-null paid_bad_debt_write_off_gbp. The check runs inside the
+    transaction, so a failed check leaves the fact unchanged. Logged.
 ====================================================================*/
 CREATE OR ALTER PROCEDURE Layercake.usp_load_fact_membership_events_segments
     @run_id uniqueidentifier = NULL
@@ -34,26 +38,30 @@ BEGIN
 
         -- amount_status compares as bytes, so a case-only change still lands.
         UPDATE f
-        SET payment_method_id       = s.payment_method_id,
-            payment_method_carried  = s.payment_method_carried,
-            payer_type_id           = s.payer_type_id,
-            payer_type_carried      = s.payer_type_carried,
-            concession_type_id      = s.concession_type_id,
-            concession_type_carried = s.concession_type_carried,
-            subs_amount_gbp         = s.subs_amount_gbp,
-            invoiced_subtotal_gbp   = s.invoiced_subtotal_gbp,
-            amount_status           = s.amount_status,
-            paid_amount_gbp         = s.paid_amount_gbp
+        SET payment_method_id           = s.payment_method_id,
+            payment_method_carried      = s.payment_method_carried,
+            payer_type_id               = s.payer_type_id,
+            payer_type_carried          = s.payer_type_carried,
+            concession_type_id          = s.concession_type_id,
+            concession_type_carried     = s.concession_type_carried,
+            subs_amount_gbp             = s.subs_amount_gbp,
+            invoiced_subtotal_gbp       = s.invoiced_subtotal_gbp,
+            amount_status               = s.amount_status,
+            paid_amount_gbp             = s.paid_amount_gbp,
+            paid_bad_debt_write_off_gbp = s.paid_bad_debt_write_off_gbp,
+            amount_campaign_year        = s.amount_campaign_year
         FROM Layercake.fact_membership_events AS f
         INNER JOIN Layercake.silv_membership_events AS s
             ON s.event_id = f.event_id
         WHERE EXISTS (SELECT s.payment_method_id, s.payment_method_carried, s.payer_type_id, s.payer_type_carried,
                              s.concession_type_id, s.concession_type_carried, s.subs_amount_gbp,
-                             s.invoiced_subtotal_gbp, CAST(s.amount_status AS varbinary(30)), s.paid_amount_gbp
+                             s.invoiced_subtotal_gbp, CAST(s.amount_status AS varbinary(30)), s.paid_amount_gbp,
+                             s.paid_bad_debt_write_off_gbp, s.amount_campaign_year
                       EXCEPT
                       SELECT f.payment_method_id, f.payment_method_carried, f.payer_type_id, f.payer_type_carried,
                              f.concession_type_id, f.concession_type_carried, f.subs_amount_gbp,
-                             f.invoiced_subtotal_gbp, CAST(f.amount_status AS varbinary(30)), f.paid_amount_gbp);
+                             f.invoiced_subtotal_gbp, CAST(f.amount_status AS varbinary(30)), f.paid_amount_gbp,
+                             f.paid_bad_debt_write_off_gbp, f.amount_campaign_year);
         SET @upd = @@ROWCOUNT;
 
         -- Silver-to-gold check: one row per measure and value on each side; any row on
@@ -81,6 +89,12 @@ BEGIN
             UNION ALL
             SELECT 'paid_amount_gbp_count', '', COUNT(e.paid_amount_gbp)
             FROM Layercake.silv_membership_events AS e
+            UNION ALL
+            SELECT 'paid_bad_debt_write_off_gbp', '', ISNULL(SUM(e.paid_bad_debt_write_off_gbp), 0)
+            FROM Layercake.silv_membership_events AS e
+            UNION ALL
+            SELECT 'paid_bad_debt_write_off_count', '', COUNT(e.paid_bad_debt_write_off_gbp)
+            FROM Layercake.silv_membership_events AS e
         ),
         gold_measures AS
         (
@@ -105,6 +119,12 @@ BEGIN
             UNION ALL
             SELECT 'paid_amount_gbp_count', '', COUNT(f.paid_amount_gbp)
             FROM Layercake.fact_membership_events AS f
+            UNION ALL
+            SELECT 'paid_bad_debt_write_off_gbp', '', ISNULL(SUM(f.paid_bad_debt_write_off_gbp), 0)
+            FROM Layercake.fact_membership_events AS f
+            UNION ALL
+            SELECT 'paid_bad_debt_write_off_count', '', COUNT(f.paid_bad_debt_write_off_gbp)
+            FROM Layercake.fact_membership_events AS f
         ),
         differences AS
         (
@@ -122,7 +142,7 @@ BEGIN
         IF @mismatches > 0
         BEGIN
             SET @msg = CONCAT(N'Silver-to-gold check failed for fact_membership_events: ', @mismatches,
-                              N' measure value(s) differ (counts by payment_method_id, counts by amount_status, amount sums, paid amount count).');
+                              N' measure value(s) differ (counts by payment_method_id, counts by amount_status, amount sums, paid and Bad Debt Write Off counts).');
             THROW 50001, @msg, 1;
         END;
 
