@@ -1,0 +1,157 @@
+{
+  "meta": {
+    "artefact_type": "test_results",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-02T09:14:53Z",
+    "status": "for_review",
+    "artefact_id": "TR-MOD-037-2",
+    "source_artefacts": [
+      "CN-MOD-037",
+      "TCS-MOD-037",
+      "tests/tsqlt/test_MOD037.sql"
+    ]
+  },
+  "module_id": "MOD-037",
+  "loop_number": 2,
+  "run": {
+    "environment": "test",
+    "commit": "d05e65d72723a790e4ed704699035835dfcf12a6",
+    "started_at": "2026-12-02T09:02:46Z",
+    "finished_at": "2026-12-02T09:14:45Z"
+  },
+  "results": [
+    {
+      "test_condition_id": "TC-037-001",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-002",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-003",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-004",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-005",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-006",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-007",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-008",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-009",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-010",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-011",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-012",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-013",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-014",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-015",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-016",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-017",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-018",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-019",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-020",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-021",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-022",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-023",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-024",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-025",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-037-026",
+      "outcome": "pass"
+    }
+  ],
+  "requirement_status": [
+    {
+      "requirement_id": "REQ-029",
+      "status": "met"
+    },
+    {
+      "requirement_id": "REQ-030",
+      "status": "met"
+    },
+    {
+      "requirement_id": "REQ-031",
+      "status": "met"
+    }
+  ],
+  "regression": {
+    "ran": 963,
+    "failed": [
+      {
+        "test": "[test_MOD016_dev].[test a run without a run id logs all 18 steps under one generated run id and its own row has no counts]",
+        "outcome": "fail",
+        "message": "Expected: <19> but was: <22>"
+      }
+    ]
+  },
+  "verdict": "fail",
+  "defect_report_ref": "DR-MOD-037-2"
+}

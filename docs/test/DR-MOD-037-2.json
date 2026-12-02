@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "artefact_type": "defect_report",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-02T09:14:53Z",
+    "status": "for_review",
+    "artefact_id": "DR-MOD-037-2",
+    "source_artefacts": [
+      "TR-MOD-037-2"
+    ]
+  },
+  "module_id": "MOD-037",
+  "loop_number": 2,
+  "defects": [
+    {
+      "id": "DEF-030",
+      "test_condition_ids": [],
+      "regression_tests": [
+        "[test_MOD016_dev].[test a run without a run id logs all 18 steps under one generated run id and its own row has no counts]"
+      ],
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030",
+        "REQ-031"
+      ],
+      "severity": "minor",
+      "summary": "The MOD-016 Developer unit test still expects the etl_run_log row count from before MOD-037. MOD-037's three new usp_run_payment_segments steps (silv_paid_amount_no_event, fact_paid_amount_no_event, gold_paid_amount_check) raise that count, and the test was not amended with them (DEF-030 carried forward).",
+      "steps_to_reproduce": "Run [test_MOD016_dev].[test a run without a run id logs all 18 steps under one generated run id and its own row has no counts] against commit d05e65d72723. The run's etl_run_log count is 22, and the test expects 19.",
+      "expected": "After MOD-037, one run of usp_run_payment_segments with no run id writes 22 etl_run_log rows under one generated run_id: the run row plus 21 loads. DES-001 adds the three new segment-run steps. The unit test should assert 22.",
+      "actual": "The test asserts 19 and fails with 'Expected: <19> but was: <22>'. The build writes the 22 rows the design requires, and every test condition passes (MOD-037: 26 of 26; earlier suites: 962 of 963).",
+      "suspected_cause": "code",
+      "status": "open"
+    }
+  ]
+}

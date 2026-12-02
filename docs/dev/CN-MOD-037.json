@@ -1,0 +1,132 @@
+{
+  "meta": {
+    "artefact_type": "change_note",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "CN-MOD-037",
+    "version": 2,
+    "produced_by": "developer",
+    "produced_at": "2026-12-02T09:17:51Z",
+    "status": "for_review",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/DES-001.json",
+      "docs/design/MP-001.json",
+      "docs/test/TCS-MOD-037.json",
+      "tests/tsqlt/test_MOD037.sql"
+    ]
+  },
+  "module_id": "MOD-037",
+  "branch": "agent/developer/MOD-037-paid-amount-on-no-event-in-silver-and-go",
+  "commit": "eb52a88070c283f90e08401a76f0305d4bc29600",
+  "requirement_ids": [
+    "REQ-029",
+    "REQ-030",
+    "REQ-031"
+  ],
+  "objects_changed": [
+    {
+      "path": "src/sql/Layercake/Tables/Layercake.silv_paid_amount_no_event.sql",
+      "object": "Layercake.silv_paid_amount_no_event",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_load_silv_paid_amount_no_event.sql",
+      "object": "Layercake.usp_load_silv_paid_amount_no_event",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Tables/Layercake.fact_paid_amount_no_event.sql",
+      "object": "Layercake.fact_paid_amount_no_event",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_load_fact_paid_amount_no_event.sql",
+      "object": "Layercake.usp_load_fact_paid_amount_no_event",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_check_gold_paid_amount.sql",
+      "object": "Layercake.usp_check_gold_paid_amount",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-031"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_run_payment_segments.sql",
+      "object": "Layercake.usp_run_payment_segments",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-031"
+      ]
+    }
+  ],
+  "unit_tests": [
+    "[test_MOD037_dev].[test gold load fails on a duplicate key logs Failed and leaves the fact unchanged]",
+    "[test_MOD037_dev].[test gold maps only a reportable local group to its dim country and copies the rest]",
+    "[test_MOD037_dev].[test silver grade and status follow the Phase 1 events rule as at 1 October]",
+    "[test_MOD037_dev].[test silver lands a case-only contact number change as one update and keeps created_at]",
+    "[test_MOD037_dev].[test silver load fails on an amount that overflows decimal 19 4 logs Failed and leaves the target unchanged]",
+    "[test_MOD037_dev].[test silver takes the lowest ContactId of a repeated contact number and never enrolled nor elected is N/A N/A]",
+    "[test_MOD037_dev].[test the check fails on a year held only in bronze and names both totals at 4 dp]",
+    "[test_MOD037_dev].[test the run loads no-event silver after event amounts gold after gold event columns and checks last]"
+  ],
+  "migrations": [
+    {
+      "id": "MIG-0039",
+      "up_script": "src/sql/deploy/MIG-0039_MOD-037_paid-amount-on-no-event-in-silver-and-go.up.sql",
+      "down_script": "src/sql/deploy/MIG-0039_MOD-037_paid-amount-on-no-event-in-silver-and-go.down.sql",
+      "rollback_test": {
+        "commit": "eb52a88070c283f90e08401a76f0305d4bc29600",
+        "run_at": "2026-12-02T09:17:41.772135+00:00",
+        "result": "pass",
+        "steps": [
+          {
+            "step": "up applies and records 'up'",
+            "ok": true
+          },
+          {
+            "step": "second up changes nothing",
+            "ok": true
+          },
+          {
+            "step": "down restores the pre-migration schema",
+            "ok": true
+          },
+          {
+            "step": "down records 'down'",
+            "ok": true
+          },
+          {
+            "step": "second down changes nothing",
+            "ok": true
+          },
+          {
+            "step": "re-apply after rollback matches first apply",
+            "ok": true
+          }
+        ],
+        "database": "RPST_Dev"
+      }
+    }
+  ],
+  "notes": "Rework for DR-MOD-037-2. DEF-030 (code cause): [test_MOD016_dev].[test a run without a run id logs all 18 steps ...] still expected 19 etl_run_log rows, from before MOD-037. usp_run_payment_segments now writes 22: the run row plus 21 loads, including silv_paid_amount_no_event, fact_paid_amount_no_event and gold_paid_amount_check (DES-001). The test was amended with write_earlier_unit_tests, as ASM-021 says. It keeps its name, asserts 22 and has an updated comment. Its SetUp also fakes Layercake.silv_paid_amount_no_event and Layercake.fact_paid_amount_no_event with @Defaults = 1 (neither has an identity), so the new steps run on empty data and the NoTransaction test never touches the real tables. The other MOD-016 dev test is unchanged: its count of 12 still holds, because the new steps run after the attributes load. No MOD-037 object changed. Results: run_tests 36 of 36 passed, MIG-0039 round-trip passed, checks clean (sqlfluff advisory only).\n\nRework after DR-MOD-037-2 (DEF-030). Test-first: the first run had 26 of 26 of the Tester's tests passing; the final run passed 26 of 26 and 8 unit test(s), in 2 run(s)."
+}
