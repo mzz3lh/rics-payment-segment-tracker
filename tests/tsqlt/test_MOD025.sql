@@ -698,6 +698,14 @@ BEGIN
     EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
     EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
 
+    -- MOD-037 (REQ-029, REQ-031): the three new steps do not read brnz_corporate_subscription; stand-ins log one 'Success' step (0, 0, 0) each.
+    EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_silv_paid_amount_no_event',
+        @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''silver'', ''silv_paid_amount_no_event'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+    EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_fact_paid_amount_no_event',
+        @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''gold'', ''fact_paid_amount_no_event'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+    EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_check_gold_paid_amount',
+        @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''gold'', ''gold_paid_amount_check'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+
     INSERT INTO Layercake.brnz_corporate_subscription
         (contact_no, scheme_no, scheme_name, sub_campaign_year, sub_status, sub_user_status, _is_deleted)
     VALUES (N'C2201', N'SCH-020', N'Scheme Twenty', 2025, N'Active',   N'Active', 0),
@@ -716,7 +724,7 @@ BEGIN
 
     SELECT v.status, v.step_rows
     INTO #ExpectedStatus
-    FROM (VALUES ('Success', 19)) AS v(status, step_rows);
+    FROM (VALUES ('Success', 22)) AS v(status, step_rows);
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedStatus', '#ActualStatus';
 
@@ -724,13 +732,17 @@ BEGIN
     INTO #ActualSteps
     FROM Layercake.etl_run_log AS l
     WHERE l.run_id = @run_id
-      AND l.step_name IN ('usp_run_payment_segments', 'brnz_corporate_subscription', 'brnz_subs_payment');
+      AND l.step_name IN ('usp_run_payment_segments', 'brnz_corporate_subscription', 'brnz_subs_payment',
+                          'silv_paid_amount_no_event', 'fact_paid_amount_no_event', 'gold_paid_amount_check');
 
     SELECT v.layer, v.step_name, v.status, v.rows_inserted, v.rows_updated, v.rows_deleted
     INTO #ExpectedSteps
     FROM (VALUES ('run',    'usp_run_payment_segments',    'Success', CAST(NULL AS int), CAST(NULL AS int), CAST(NULL AS int)),
                  ('bronze', 'brnz_corporate_subscription', 'Success', 6, 1, 1),
-                 ('bronze', 'brnz_subs_payment',           'Success', 0, 0, 0))
+                 ('bronze', 'brnz_subs_payment',           'Success', 0, 0, 0),
+                 ('silver', 'silv_paid_amount_no_event',   'Success', 0, 0, 0),
+                 ('gold',   'fact_paid_amount_no_event',   'Success', 0, 0, 0),
+                 ('gold',   'gold_paid_amount_check',      'Success', 0, 0, 0))
          AS v(layer, step_name, status, rows_inserted, rows_updated, rows_deleted);
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedSteps', '#ActualSteps';
@@ -774,6 +786,14 @@ BEGIN
     EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
     EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
 
+    -- MOD-037 (REQ-029, REQ-031): the three new steps do not read brnz_corporate_subscription; stand-ins log one 'Success' step (0, 0, 0) each.
+    EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_silv_paid_amount_no_event',
+        @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''silver'', ''silv_paid_amount_no_event'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+    EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_fact_paid_amount_no_event',
+        @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''gold'', ''fact_paid_amount_no_event'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+    EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_check_gold_paid_amount',
+        @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''gold'', ''gold_paid_amount_check'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+
     INSERT INTO Layercake.brnz_corporate_subscription
         (contact_no, scheme_no, scheme_name, sub_campaign_year, sub_status, sub_user_status, _is_deleted)
     VALUES (N'C2201', N'SCH-020', N'Scheme Twenty', 2025, N'Active',   N'Active', 0),
@@ -791,10 +811,10 @@ BEGIN
     WHERE l.run_id = @run_id
     GROUP BY l.status;
 
-    -- usp_run_daily_load, 3 Phase 1 stand-ins, usp_run_payment_segments and its 18 loads.
+    -- usp_run_daily_load, 3 Phase 1 stand-ins, usp_run_payment_segments and its 21 steps.
     SELECT v.status, v.step_rows
     INTO #ExpectedStatus
-    FROM (VALUES ('Success', 23)) AS v(status, step_rows);
+    FROM (VALUES ('Success', 26)) AS v(status, step_rows);
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedStatus', '#ActualStatus';
 
@@ -821,6 +841,21 @@ BEGIN
     FROM (VALUES ('bronze', 'Success', 0, 0, 0)) AS v(layer, status, rows_inserted, rows_updated, rows_deleted);
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedPaymentLoad', '#ActualPaymentLoad';
+
+    SELECT l.layer, l.step_name, l.status, l.rows_inserted, l.rows_updated, l.rows_deleted
+    INTO #ActualNewSteps
+    FROM Layercake.etl_run_log AS l
+    WHERE l.run_id = @run_id
+      AND l.step_name IN ('silv_paid_amount_no_event', 'fact_paid_amount_no_event', 'gold_paid_amount_check');
+
+    SELECT v.layer, v.step_name, v.status, v.rows_inserted, v.rows_updated, v.rows_deleted
+    INTO #ExpectedNewSteps
+    FROM (VALUES ('silver', 'silv_paid_amount_no_event', 'Success', 0, 0, 0),
+                 ('gold',   'fact_paid_amount_no_event', 'Success', 0, 0, 0),
+                 ('gold',   'gold_paid_amount_check',    'Success', 0, 0, 0))
+         AS v(layer, step_name, status, rows_inserted, rows_updated, rows_deleted);
+
+    EXEC tSQLt.AssertEqualsTable '#ExpectedNewSteps', '#ActualNewSteps';
 
     SELECT b.contact_no, b.scheme_no, b.scheme_name, b.sub_campaign_year,
            CAST(b.sub_status AS varbinary(700)) AS sub_status_bytes,

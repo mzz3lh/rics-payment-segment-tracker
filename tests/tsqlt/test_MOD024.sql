@@ -893,6 +893,12 @@ BEGIN
     EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
     EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
 
+    -- MOD-037 (REQ-029, REQ-031): the three new steps do not read brnz_corporate_subscription;
+    -- stand-ins that log one Success step under the run_id they receive, as the SetUp does for the other loads.
+    EXEC tSQLt.SpyProcedure @ProcedureName = 'Layercake.usp_load_silv_paid_amount_no_event', @CommandToExecute = 'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''silver'', ''silv_paid_amount_no_event'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+    EXEC tSQLt.SpyProcedure @ProcedureName = 'Layercake.usp_load_fact_paid_amount_no_event', @CommandToExecute = 'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''gold'', ''fact_paid_amount_no_event'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+    EXEC tSQLt.SpyProcedure @ProcedureName = 'Layercake.usp_check_gold_paid_amount', @CommandToExecute = 'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''gold'', ''gold_paid_amount_check'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+
     INSERT INTO Layercake.brnz_corporate_subscription
         (contact_no, scheme_no, scheme_name, sub_campaign_year, sub_status, sub_user_status)
     VALUES (N'C2201', N'SCH-020', N'Scheme Twenty', 2025, N'Active',   N'Active'),
@@ -917,9 +923,12 @@ BEGIN
                  ('gold', 'dim_payment_method', 'Success'), ('gold', 'dim_payer_type', 'Success'),
                  ('gold', 'dim_currency', 'Success'), ('gold', 'dim_concession_type', 'Success'),
                  ('silver', 'silv_member_year_attributes', 'Success'), ('silver', 'silv_event_amount', 'Success'),
+                 ('silver', 'silv_paid_amount_no_event', 'Success'),
                  ('silver', 'silv_data_anomaly_segment', 'Success'), ('silver', 'silv_data_anomaly_invoice', 'Success'),
                  ('silver', 'silv_membership_events_segments', 'Success'),
-                 ('gold', 'fact_membership_events_segments', 'Success'))
+                 ('gold', 'fact_membership_events_segments', 'Success'),
+                 ('gold', 'fact_paid_amount_no_event', 'Success'),
+                 ('gold', 'gold_paid_amount_check', 'Success'))
          AS v(layer, step_name, status);
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedSteps', '#ActualSteps';
@@ -1022,6 +1031,12 @@ BEGIN
     EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
     EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
 
+    -- MOD-037 (REQ-029, REQ-031): the three new steps do not read brnz_corporate_subscription;
+    -- stand-ins that log one Success step under the run_id they receive, as the SetUp does for the other loads.
+    EXEC tSQLt.SpyProcedure @ProcedureName = 'Layercake.usp_load_silv_paid_amount_no_event', @CommandToExecute = 'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''silver'', ''silv_paid_amount_no_event'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+    EXEC tSQLt.SpyProcedure @ProcedureName = 'Layercake.usp_load_fact_paid_amount_no_event', @CommandToExecute = 'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''gold'', ''fact_paid_amount_no_event'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+    EXEC tSQLt.SpyProcedure @ProcedureName = 'Layercake.usp_check_gold_paid_amount', @CommandToExecute = 'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''gold'', ''gold_paid_amount_check'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'', 0, 0, 0;';
+
     INSERT INTO Layercake.brnz_corporate_subscription
         (contact_no, scheme_no, scheme_name, sub_campaign_year, sub_status, sub_user_status)
     VALUES (N'C2201', N'SCH-020', N'Scheme Twenty', 2025, N'Active', N'Active');
@@ -1077,9 +1092,16 @@ BEGIN
     DECLARE @payment_steps int =
         (SELECT COUNT(*) FROM Layercake.etl_run_log AS r
          WHERE r.run_id = @run_2 AND r.layer = 'bronze' AND r.step_name = 'brnz_subs_payment' AND r.status = 'Success');
+    DECLARE @no_event_steps int =
+        (SELECT COUNT(*) FROM Layercake.etl_run_log AS r
+         WHERE r.run_id = @run_2 AND r.status = 'Success'
+           AND ((r.layer = 'silver' AND r.step_name = 'silv_paid_amount_no_event')
+             OR (r.layer = 'gold' AND r.step_name = 'fact_paid_amount_no_event')
+             OR (r.layer = 'gold' AND r.step_name = 'gold_paid_amount_check')));
     EXEC tSQLt.AssertEquals 0, @not_success;
-    EXEC tSQLt.AssertEquals 19, @steps;
+    EXEC tSQLt.AssertEquals 22, @steps;
     EXEC tSQLt.AssertEquals 1, @payment_steps;
+    EXEC tSQLt.AssertEquals 3, @no_event_steps;
 
     DECLARE @live int = (SELECT COUNT(*) FROM Layercake.brnz_corporate_subscription AS t WHERE t._is_deleted = 0);
     EXEC tSQLt.AssertEquals 8, @live;

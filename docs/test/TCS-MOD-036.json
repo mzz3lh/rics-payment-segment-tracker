@@ -4,9 +4,9 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-036",
-    "version": 1,
+    "version": 2,
     "produced_by": "tester",
-    "produced_at": "2026-12-01T15:23:20Z",
+    "produced_at": "2026-12-02T08:51:22Z",
     "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
@@ -14,10 +14,10 @@
       "docs/design/DES-001.json"
     ],
     "approval": {
-      "approved_by": "Mike (auto-approved)",
-      "approved_at": "2026-12-01T15:40:39Z",
+      "approved_by": "Claude (PO, on Mike's delegation)",
+      "approved_at": "2026-12-02T08:52:00Z",
       "gate": "test_design_review",
-      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+      "comments": "Reopen check for MOD-037: TC-036-002 only adds plain spies for usp_load_silv_paid_amount_no_event, usp_load_fact_paid_amount_no_event and usp_check_gold_paid_amount (which do not write fact_membership_events), and its preconditions say so; assertions and requirement IDs unchanged."
     }
   },
   "module_id": "MOD-036",
@@ -49,7 +49,7 @@
       "acceptance_criterion_id": "AC-029-03",
       "category": "happy_path",
       "description": "One usp_run_daily_load, with no separate call of the loads, leaves the S29 gold events with their amount Campaign Year and Bad Debt Write Off amounts.",
-      "preconditions": "assumes Q-081 answer (ASM-019). S29 as in TC-036-001. Every step of usp_run_daily_load and usp_run_payment_segments except the three MOD-036 loads is replaced by a spy: the Phase 1 bronze, silver and gold steps, the other 15 segment loads, the daily count and the gold daily fact. The run is unchanged by MOD-036. MOD-037 adds steps to usp_run_payment_segments, which this test does not stand in for.",
+      "preconditions": "assumes Q-081 answer (ASM-019). S29 as in TC-036-001. Every step of usp_run_daily_load and usp_run_payment_segments except the three MOD-036 loads is replaced by a spy: the Phase 1 bronze, silver and gold steps, the other 15 segment loads, the daily count and the gold daily fact. MOD-037 (DEF in DR-MOD-037-1): usp_run_payment_segments now also runs usp_load_silv_paid_amount_no_event, usp_load_fact_paid_amount_no_event and usp_check_gold_paid_amount; they do not write fact_membership_events, so the test replaces them with plain spies that write no log row (no ref_campaign_year_config rows are needed); their own behaviour is tested by MOD-037. Nothing else changes.",
       "expected": "fact_membership_events (event_id, campaign_year, amount_campaign_year, paid, bdwo): 3601 (2026, 2026, 400.0000, 0.0000); 3602 (2024, 2024, NULL, NULL); 3603 (2026, NULL, NULL, NULL); 3604 (2026, 2026, 0.0000, 0.0000); 3605 (2026, NULL, NULL, NULL); 3606 (2025, 2026, 200.0000, 0.0000). Under the daily run's run_id, etl_run_log has 'Success' rows for usp_run_daily_load, usp_run_payment_segments, silv_event_amount, silv_membership_events_segments and fact_membership_events_segments.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD036].[test TC-036-002 one usp_run_daily_load fills amount_campaign_year and the Bad Debt Write Off amount on the gold events]"

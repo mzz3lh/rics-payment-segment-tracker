@@ -184,6 +184,9 @@ BEGIN
     EXEC tSQLt.SpyProcedure 'Layercake.usp_load_silv_data_anomaly_invoice';
     EXEC tSQLt.SpyProcedure 'Layercake.usp_load_silv_daily_count';
     EXEC tSQLt.SpyProcedure 'Layercake.usp_load_fact_daily_member_count_detail';
+    EXEC tSQLt.SpyProcedure 'Layercake.usp_load_silv_paid_amount_no_event';
+    EXEC tSQLt.SpyProcedure 'Layercake.usp_load_fact_paid_amount_no_event';
+    EXEC tSQLt.SpyProcedure 'Layercake.usp_check_gold_paid_amount';
 
     EXEC test_MOD036.[Arrange S29];
 
