@@ -28,6 +28,8 @@ BEGIN
     EXEC tSQLt.FakeTable 'Layercake.silv_data_anomaly', @Identity = 1, @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.silv_membership_events', @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.silv_payment_events', @Defaults = 1;
+    -- MOD-037: the run also loads the no-event paid amount (REQ-029, REQ-030); left empty here.
+    EXEC tSQLt.FakeTable 'Layercake.silv_paid_amount_no_event', @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.ref_campaign_year_config';
 
     EXEC tSQLt.FakeTable 'Layercake.dim_payment_method', @Defaults = 1;
@@ -35,6 +37,7 @@ BEGIN
     EXEC tSQLt.FakeTable 'Layercake.dim_currency', @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.dim_concession_type', @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.fact_membership_events', @Defaults = 1;
+    EXEC tSQLt.FakeTable 'Layercake.fact_paid_amount_no_event', @Defaults = 1;
 
     EXEC tSQLt.FakeTable 'Layercake.etl_run_log', @Identity = 1, @Defaults = 1;
     EXEC tSQLt.FakeTable 'Layercake.etl_progress_log', @Identity = 1, @Defaults = 1;
@@ -88,8 +91,9 @@ BEGIN
     DECLARE @run_ids int = (SELECT COUNT(DISTINCT l.run_id) FROM Layercake.etl_run_log AS l WHERE l.run_id IS NOT NULL);
     DECLARE @null_run_ids int = (SELECT COUNT(*) FROM Layercake.etl_run_log AS l WHERE l.run_id IS NULL);
 
-    -- 19 since MOD-035: the run row plus 18 loads, brnz_subs_payment included (RULE-183).
-    EXEC tSQLt.AssertEquals 19, @rows;
+    -- 22 since MOD-037: the run row plus 21 loads, brnz_subs_payment included (RULE-183), and
+    -- silv_paid_amount_no_event, fact_paid_amount_no_event and gold_paid_amount_check (REQ-029 to REQ-031).
+    EXEC tSQLt.AssertEquals 22, @rows;
     EXEC tSQLt.AssertEquals 1, @run_ids;
     EXEC tSQLt.AssertEquals 0, @null_run_ids;
 
