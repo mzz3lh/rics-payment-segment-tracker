@@ -94,14 +94,15 @@ GO
       segments       the attributes row for the contact-year, carried or
                      not, else 0 Unknown
       country        vw_silv_contact_local_group, else 0 for all three
-      grade, status  as at the Campaign Year's campaign_year_start, from
-                     silv_member_base (RULE-195, Q-077); else 0. Built on
-                     DES-001's Q-082 assumptions, which TC-037-005 pins:
-                     Qualified when elected on or before the start, else
-                     Candidate; Retired when retired on or before it,
-                     else Practising. Phase 1 differs for a contact not
-                     yet elected (status N/A, and grade N/A with no
-                     enrolment date): question raised in CN-MOD-037.
+      grade, status  the Phase 1 events load rule (Renewal and
+                     Readmission joins of usp_load_silv_membership_events)
+                     for an event dated the Campaign Year's
+                     campaign_year_start d (RULE-195, Q-082, ASM-020):
+                     grade Qualified when election_date <= d, else
+                     Candidate when enrolment_date is not null, else N/A;
+                     status only when elected by d (Retired when the
+                     derived retirement_date <= d, else Practising),
+                     else N/A. No member base row: 0 and 0.
     A no-event Campaign Year with no ref_campaign_year_config row fails
     the load with every such year named, and nothing is changed.
     Tie-break chosen here: a contact number held by several live CE
@@ -191,7 +192,7 @@ BEGIN
         ),
         base AS
         (
-            SELECT b.contact_no, b.election_date, b.retirement_date,
+            SELECT b.contact_no, b.enrolment_date, b.election_date, b.retirement_date,
                    ROW_NUMBER() OVER (PARTITION BY b.contact_no ORDER BY b.contact_id) AS rn
             FROM Layercake.silv_member_base AS b
         )
@@ -208,8 +209,8 @@ BEGIN
                ISNULL(clg.country_id, 0),
                ISNULL(clg.local_group_id, 0),
                ISNULL(clg.contact_country_id, 0),
-               CASE WHEN b.contact_no IS NULL THEN 0 ELSE mg.id END,
-               CASE WHEN b.contact_no IS NULL THEN 0 ELSE ms.id END
+               CASE WHEN b.contact_no IS NULL THEN 0 ELSE ISNULL(mg.id, 0) END,
+               CASE WHEN b.contact_no IS NULL THEN 0 ELSE ISNULL(ms.id, 0) END
         FROM #no_event AS n
         INNER JOIN Layercake.ref_campaign_year_config AS c
             ON c.campaign_year = n.campaign_year
@@ -222,10 +223,16 @@ BEGIN
         LEFT JOIN base AS b
             ON  b.contact_no = n.contact_no
             AND b.rn = 1
+        -- Phase 1 event rule as at d = campaign_year_start (ASM-020).
         LEFT JOIN Layercake.silv_ref_membership_grade AS mg
-            ON mg.grade_name = CASE WHEN b.election_date <= c.campaign_year_start THEN 'Qualified' ELSE 'Candidate' END
+            ON mg.grade_name = CASE WHEN b.election_date <= c.campaign_year_start THEN 'Qualified'
+                                    WHEN b.enrolment_date IS NOT NULL THEN 'Candidate'
+                                    ELSE 'N/A' END
         LEFT JOIN Layercake.silv_ref_membership_status AS ms
-            ON ms.status_name = CASE WHEN b.retirement_date <= c.campaign_year_start THEN 'Retired' ELSE 'Practising' END;
+            ON ms.status_name = CASE WHEN b.election_date <= c.campaign_year_start
+                                     THEN CASE WHEN b.retirement_date <= c.campaign_year_start THEN 'Retired'
+                                               ELSE 'Practising' END
+                                     ELSE 'N/A' END;
 
         BEGIN TRANSACTION;
 

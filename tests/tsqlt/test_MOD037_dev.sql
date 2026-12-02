@@ -45,7 +45,7 @@ BEGIN
 END;
 GO
 
-CREATE PROCEDURE test_MOD037_dev.[test silver takes the lowest ContactId of a repeated contact number and never elected is Candidate Practising]
+CREATE PROCEDURE test_MOD037_dev.[test silver takes the lowest ContactId of a repeated contact number and never enrolled nor elected is N/A N/A]
 AS
 BEGIN
     INSERT INTO Layercake.brnz_subs_payment (rec_id, contact_no, campaign_year, payment_status, subs_paid_gbp, _is_deleted)
@@ -55,6 +55,7 @@ BEGIN
     VALUES ('C9000000-0000-0000-0000-000000000009', N'D1', '00000000-0000-0000-0000-000000000003', NULL, 0),
            ('C9000000-0000-0000-0000-000000000001', N'D1', '00000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 0);
 
+    -- The lowest contact id's base row has no enrolment and no election: Phase 1 gives grade N/A, status N/A (ASM-020).
     INSERT INTO Layercake.silv_member_base (contact_id, contact_no, enrolment_date, election_date, retirement_date)
     VALUES ('C9000000-0000-0000-0000-000000000009', N'D1', '1999-01-01', '2000-01-01', '2001-01-01'),
            ('C9000000-0000-0000-0000-000000000001', N'D1', NULL, NULL, NULL);
@@ -63,10 +64,43 @@ BEGIN
 
     SELECT v.contact_no, v.campaign_year, v.country_id, v.local_group_id, v.contact_country_id, v.grade_id, v.membership_status_id
     INTO #Expected
-    FROM (VALUES (N'D1', 2026, 2, 1, 1, 1, 1))
+    FROM (VALUES (N'D1', 2026, 2, 1, 1, 0, 0))
          AS v(contact_no, campaign_year, country_id, local_group_id, contact_country_id, grade_id, membership_status_id);
 
     SELECT s.contact_no, s.campaign_year, s.country_id, s.local_group_id, s.contact_country_id, s.grade_id, s.membership_status_id
+    INTO #Actual
+    FROM Layercake.silv_paid_amount_no_event AS s;
+
+    EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';
+END;
+GO
+
+CREATE PROCEDURE test_MOD037_dev.[test silver grade and status follow the Phase 1 events rule as at 1 October]
+AS
+BEGIN
+    INSERT INTO Layercake.brnz_subs_payment (rec_id, contact_no, campaign_year, payment_status, subs_paid_gbp, _is_deleted)
+    VALUES (90101, N'J1', 2026, 'Fully Paid', 10.000000, 0),
+           (90102, N'J2', 2026, 'Fully Paid', 10.000000, 0),
+           (90103, N'J3', 2026, 'Fully Paid', 10.000000, 0),
+           (90104, N'J4', 2026, 'Fully Paid', 10.000000, 0),
+           (90105, N'J5', 2026, 'Fully Paid', 10.000000, 0);
+
+    -- Campaign Year 2026 starts 2025-10-01.
+    INSERT INTO Layercake.silv_member_base (contact_id, contact_no, enrolment_date, election_date, retirement_date)
+    VALUES ('C9100000-0000-0000-0000-000000000001', N'J1', '2020-01-01', NULL, '2020-01-01'),          -- enrolled, never elected: Candidate, N/A
+           ('C9100000-0000-0000-0000-000000000002', N'J2', NULL, '2025-10-01', '2025-10-02'),          -- elected on d, retired after: Qualified, Practising
+           ('C9100000-0000-0000-0000-000000000003', N'J3', NULL, '2025-10-02', NULL),                  -- elected after d, no enrolment: N/A, N/A
+           ('C9100000-0000-0000-0000-000000000004', N'J4', '2019-01-01', '2025-09-30', '2025-10-01'),  -- elected before, retired on d: Qualified, Retired
+           ('C9100000-0000-0000-0000-000000000005', N'J5', '2019-01-01', '2026-01-01', '2024-01-01');  -- retired date but not elected by d: Candidate, N/A
+
+    EXEC Layercake.usp_load_silv_paid_amount_no_event;
+
+    SELECT v.contact_no, v.grade_id, v.membership_status_id
+    INTO #Expected
+    FROM (VALUES (N'J1', 1, 0), (N'J2', 2, 1), (N'J3', 0, 0), (N'J4', 2, 2), (N'J5', 1, 0))
+         AS v(contact_no, grade_id, membership_status_id);
+
+    SELECT s.contact_no, s.grade_id, s.membership_status_id
     INTO #Actual
     FROM Layercake.silv_paid_amount_no_event AS s;
 
