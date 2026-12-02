@@ -1,0 +1,87 @@
+{
+  "meta": {
+    "artefact_type": "defect_report",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-02T08:38:50Z",
+    "status": "for_review",
+    "artefact_id": "DR-MOD-037-1",
+    "source_artefacts": [
+      "TR-MOD-037-1"
+    ]
+  },
+  "module_id": "MOD-037",
+  "loop_number": 1,
+  "defects": [
+    {
+      "id": "DEF-028",
+      "test_condition_ids": [
+        "TC-016-005",
+        "TC-016-006",
+        "TC-023-001",
+        "TC-023-009",
+        "TC-023-010",
+        "TC-024-022",
+        "TC-024-024",
+        "TC-025-015",
+        "TC-025-016",
+        "TC-035-009",
+        "TC-035-010"
+      ],
+      "requirement_ids": [
+        "REQ-001",
+        "REQ-016",
+        "REQ-021",
+        "REQ-022",
+        "REQ-023",
+        "REQ-026",
+        "REQ-028"
+      ],
+      "severity": "minor",
+      "summary": "Merged conditions that list or count the steps of usp_run_payment_segments and usp_run_daily_load still expect the MOD-035 step set. DES-001 and MP-001 add three steps (silv_paid_amount_no_event, fact_paid_amount_no_event and gold_paid_amount_check), so these conditions fail although the build does what the design says.",
+      "steps_to_reproduce": "run_suite on commit c0abb9c81467. The listed tests in test_MOD016, test_MOD023, test_MOD024, test_MOD025 and test_MOD035 fail; each failure message shows the step count or list one module short.",
+      "expected": "MP-001 MOD-037 says the Tester amends the merged conditions that count or list the segment run's steps, only to add the two loads and the check. The amended expectations: each segment run logs 3 more 'Success' rows, ('silver', 'silv_paid_amount_no_event'), ('gold', 'fact_paid_amount_no_event') and ('gold', 'gold_paid_amount_check'), each 0, 0, 0 on a rerun on unchanged data.",
+      "actual": "The approved tests still expect the old sets. Every one of these runs ends 'Success' with exactly 3 more step rows: TC-024-024 expected 19 rows but got 22; TC-025-015 got ('Success', 22) instead of 19; TC-025-016 got ('Success', 26) instead of 23. TC-016-005, TC-016-006, TC-023-001, TC-023-009, TC-023-010, TC-024-022, TC-035-009 and TC-035-010 fail on 'Unexpected/missing resultset rows' in their step lists.",
+      "suspected_cause": "design",
+      "status": "open"
+    },
+    {
+      "id": "DEF-029",
+      "test_condition_ids": [
+        "TC-036-002"
+      ],
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ],
+      "severity": "minor",
+      "summary": "TC-036-002 now errors because the new silver no-event load runs, not stood in for, inside its usp_run_daily_load. The test seeds no ref_campaign_year_config rows, so the load fails on missing Campaign Years 2025 and 2026, exactly as DES-001 requires.",
+      "steps_to_reproduce": "run_suite on commit c0abb9c81467: [test_MOD036].[test TC-036-002 ...] errors with the message above. run_sql 'SELECT COUNT(*) FROM Layercake.ref_campaign_year_config' returns 0.",
+      "expected": "DES-001 usp_load_silv_paid_amount_no_event: a campaign_year with no ref_campaign_year_config row fails the load, which logs Failed, re-raises and changes nothing. TC-036-002's own precondition says it does not stand in for the steps MOD-037 adds. To keep its assertions it needs either spies for usp_load_silv_paid_amount_no_event, usp_load_fact_paid_amount_no_event and usp_check_gold_paid_amount, or ref_campaign_year_config rows for 2024 to 2026 (faked or seeded). It should then be reopened for MOD-037 with only that change.",
+      "actual": "The test errors: 'No Layercake.ref_campaign_year_config row for Campaign Year(s) 2025, 2026 of the paid amount on no event. Nothing was written; run the Phase 1 silver load to add the year and rerun.' (Layercake.usp_load_silv_paid_amount_no_event, line 87). In RPST_Test, Layercake.ref_campaign_year_config holds 0 rows (checked with run_sql), and test_MOD036 neither fakes nor seeds it.",
+      "suspected_cause": "design",
+      "status": "open"
+    },
+    {
+      "id": "DEF-030",
+      "test_condition_ids": [],
+      "regression_tests": [
+        "[test_MOD016_dev].[test a run without a run id logs all 18 steps under one generated run id and its own row has no counts]"
+      ],
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030",
+        "REQ-031"
+      ],
+      "severity": "minor",
+      "summary": "The MOD-016 Developer unit test still expects the MOD-035 step count of usp_run_payment_segments. MOD-037 adds three steps under the same run_id.",
+      "steps_to_reproduce": "run_suite on commit c0abb9c81467: test_MOD016_dev 'a run without a run id logs all 18 steps under one generated run id and its own row has no counts' fails with 19 vs 22.",
+      "expected": "Under DES-001 after MOD-037, a segment run without a run id logs its own row plus 21 load steps, 22 rows in all, under one generated run_id. The unit test needs that count in the rework (PR #67 rule).",
+      "actual": "Expected: <19> but was: <22>.",
+      "suspected_cause": "code",
+      "status": "open"
+    }
+  ]
+}
