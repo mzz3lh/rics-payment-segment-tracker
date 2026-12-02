@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "artefact_type": "test_results",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-02T10:13:25Z",
+    "status": "for_review",
+    "artefact_id": "TR-MOD-038-2",
+    "source_artefacts": [
+      "CN-MOD-038",
+      "TCS-MOD-038",
+      "tests/tsqlt/test_MOD038.sql"
+    ]
+  },
+  "module_id": "MOD-038",
+  "loop_number": 2,
+  "run": {
+    "environment": "test",
+    "commit": "d686e1f5437a33a31efcc20f1fac96bc884e9cf4",
+    "started_at": "2026-12-02T10:00:58Z",
+    "finished_at": "2026-12-02T10:13:19Z"
+  },
+  "results": [
+    {
+      "test_condition_id": "TC-038-001",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-038-002",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-038-003",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-038-004",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-038-005",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-038-006",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-038-007",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-038-008",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-038-009",
+      "outcome": "pass"
+    },
+    {
+      "test_condition_id": "TC-038-010",
+      "outcome": "pass"
+    }
+  ],
+  "requirement_status": [
+    {
+      "requirement_id": "REQ-029",
+      "status": "met"
+    },
+    {
+      "requirement_id": "REQ-032",
+      "status": "met"
+    }
+  ],
+  "regression": {
+    "ran": 997,
+    "failed": []
+  },
+  "verdict": "pass"
+}
