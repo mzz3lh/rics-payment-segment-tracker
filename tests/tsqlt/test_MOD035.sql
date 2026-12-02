@@ -635,6 +635,10 @@ GO
 CREATE PROCEDURE test_MOD035.[test TC-035-009 the segment run on its own runs the payment load with its other loads under one run id]
 AS
 BEGIN
+    -- MOD-037: the two no-event tables its new loads write
+    EXEC tSQLt.FakeTable 'Layercake.silv_paid_amount_no_event', @Defaults = 1;
+    EXEC tSQLt.FakeTable 'Layercake.fact_paid_amount_no_event', @Defaults = 1;
+
     EXEC test_MOD035.[Arrange run set];
 
     DECLARE @run_id uniqueidentifier = 'E0000000-0000-0000-0000-000000000035';
@@ -664,10 +668,13 @@ BEGIN
         ('gold', 'dim_concession_type', 'Success', 1),
         ('silver', 'silv_member_year_attributes', 'Success', 1),
         ('silver', 'silv_event_amount', 'Success', 1),
+        ('silver', 'silv_paid_amount_no_event', 'Success', 1),
         ('silver', 'silv_data_anomaly_segment', 'Success', 1),
         ('silver', 'silv_data_anomaly_invoice', 'Success', 1),
         ('silver', 'silv_membership_events_segments', 'Success', 1),
-        ('gold', 'fact_membership_events_segments', 'Success', 1)
+        ('gold', 'fact_membership_events_segments', 'Success', 1),
+        ('gold', 'fact_paid_amount_no_event', 'Success', 1),
+        ('gold', 'gold_paid_amount_check', 'Success', 1)
     ) AS v (layer, step_name, status, row_count);
 
     EXEC tSQLt.AssertEqualsTable '#ExpectedSteps', '#ActualSteps';
@@ -695,6 +702,10 @@ GO
 CREATE PROCEDURE test_MOD035.[test TC-035-010 a segment only rerun on unchanged data logs Success and 0 0 0 for every load including the payment load]
 AS
 BEGIN
+    -- MOD-037: the two no-event tables its new loads write
+    EXEC tSQLt.FakeTable 'Layercake.silv_paid_amount_no_event', @Defaults = 1;
+    EXEC tSQLt.FakeTable 'Layercake.fact_paid_amount_no_event', @Defaults = 1;
+
     EXEC test_MOD035.[Arrange run set];
 
     EXEC Layercake.usp_run_payment_segments @run_id = 'E0000000-0000-0000-0000-000000000351', @as_of_date = '2026-06-15';
@@ -725,10 +736,13 @@ BEGIN
         ('gold', 'dim_concession_type', 'Success', 0, 0, 0),
         ('silver', 'silv_member_year_attributes', 'Success', 0, 0, 0),
         ('silver', 'silv_event_amount', 'Success', 0, 0, 0),
+        ('silver', 'silv_paid_amount_no_event', 'Success', 0, 0, 0),
         ('silver', 'silv_data_anomaly_segment', 'Success', 0, 0, 0),
         ('silver', 'silv_data_anomaly_invoice', 'Success', 0, 0, 0),
         ('silver', 'silv_membership_events_segments', 'Success', 0, 0, 0),
-        ('gold', 'fact_membership_events_segments', 'Success', 0, 0, 0)
+        ('gold', 'fact_membership_events_segments', 'Success', 0, 0, 0),
+        ('gold', 'fact_paid_amount_no_event', 'Success', 0, 0, 0),
+        ('gold', 'gold_paid_amount_check', 'Success', 0, 0, 0)
     ) AS v (layer, step_name, status, rows_inserted, rows_updated, rows_deleted);
 
     EXEC tSQLt.AssertEqualsTable '#Expected', '#Actual';

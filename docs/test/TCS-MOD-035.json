@@ -4,10 +4,10 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-035",
-    "version": 1,
+    "version": 2,
     "produced_by": "tester",
-    "produced_at": "2026-11-30T14:41:30Z",
-    "status": "rejected",
+    "produced_at": "2026-12-02T08:50:03Z",
+    "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
@@ -15,9 +15,9 @@
     ],
     "approval": {
       "approved_by": "Claude (PO, on Mike's delegation)",
-      "approved_at": "2026-12-02T08:40:15Z",
+      "approved_at": "2026-12-02T08:50:37Z",
       "gate": "test_design_review",
-      "comments": "Reopened for MOD-037: MOD-037 adds three steps to usp_run_payment_segments under the same run_id (DES-001, MP-001): ('silver','silv_paid_amount_no_event'), ('gold','fact_paid_amount_no_event') and ('gold','gold_paid_amount_check'), each Success and 0,0,0 on a rerun on unchanged data. TC-016-005, TC-016-006, TC-023-001, TC-023-009, TC-023-010, TC-024-022, TC-024-024, TC-025-015, TC-025-016, TC-035-009, TC-035-010: add only those three steps to the listed or counted steps (counts +3). TC-036-002: keep its assertions; make its usp_run_daily_load work with the new loads, either by seeding or faking ref_campaign_year_config for 2024 to 2026 or by spying the three new procedures, and nothing else. Keep the requirement IDs (REQ-029 to REQ-031 may be added, none removed); fakes or set-up that isolate only the new steps are fine; change no other condition, test or expected result."
+      "comments": "Reopen check for MOD-037: TC-035-009 and TC-035-010 add only the three MOD-037 steps (22 rows; 21 at 0,0,0), with the two no-event tables faked empty to isolate them; REQ-029 and REQ-031 added, none removed; nothing else changed."
     }
   },
   "module_id": "MOD-035",
@@ -138,26 +138,30 @@
     {
       "id": "TC-035-009",
       "requirement_ids": [
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-031"
       ],
       "acceptance_criterion_id": "AC-028-17",
       "category": "happy_path",
-      "description": "RULE-183, DES-001 usp_run_payment_segments: called on its own, with its unchanged parameters, for a segment-only run, the procedure runs usp_load_brnz_subs_payment and each of the other 17 loads once, all under the given run_id. The event amounts then carry the landed payments.",
-      "preconditions": "Common SetUp and run set (TC-035-005). usp_run_payment_segments @run_id = E0000000-0000-0000-0000-000000000035, @as_of_date = 2026-06-15. The earlier merged conditions that list the segment run's loads (for example TC-023-001, TC-023-009, TC-023-010 and TC-025-016) gain the new load through their own reopening, as MP-001 MOD-035 says, not in this suite.",
-      "expected": "Under the run_id, exactly these (layer, step_name), once each and 'Success': run/usp_run_payment_segments; bronze/brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession, brnz_subs_payment; silver/silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type; gold/dim_payment_method, dim_payer_type, dim_currency, dim_concession_type; silver/silv_member_year_attributes, silv_event_amount, silv_data_anomaly_segment, silv_data_anomaly_invoice, silv_membership_events_segments; gold/fact_membership_events_segments. No row under any other run_id. Silver and gold paid_amount_gbp: 101 = 450.00, 102 = 200.00.",
+      "description": "RULE-183, DES-001 usp_run_payment_segments: called on its own, with its unchanged parameters, for a segment-only run, the procedure runs usp_load_brnz_subs_payment and each of its other loads once, all under the given run_id. Since MOD-037 (REQ-029, REQ-031, ADR-018, ADR-019) that includes the no-event silver load (silver/silv_paid_amount_no_event), the no-event gold load (gold/fact_paid_amount_no_event) and the gold paid amount check (gold/gold_paid_amount_check). The event amounts then carry the landed payments.",
+      "preconditions": "Common SetUp and run set (TC-035-005). MOD-037: Layercake.silv_paid_amount_no_event and Layercake.fact_paid_amount_no_event are faked (with their defaults) in the test. Every payment contact-year of the run set (PA1 2025, PA2 2025) is carried by a Renewal, so no contact-year is left without an event, and gold (450.00 + 200.00 on amount Campaign Year 2025) equals live bronze, so the check passes. usp_run_payment_segments @run_id = E0000000-0000-0000-0000-000000000035, @as_of_date = 2026-06-15. The earlier merged conditions that list the segment run's loads gain the new steps through their own reopening, not in this suite.",
+      "expected": "Under the run_id, exactly these 22 (layer, step_name), once each and 'Success': run/usp_run_payment_segments; bronze/brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession, brnz_subs_payment; silver/silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type; gold/dim_payment_method, dim_payer_type, dim_currency, dim_concession_type; silver/silv_member_year_attributes, silv_event_amount, silv_paid_amount_no_event, silv_data_anomaly_segment, silv_data_anomaly_invoice, silv_membership_events_segments; gold/fact_membership_events_segments, fact_paid_amount_no_event, gold_paid_amount_check. No row under any other run_id. Silver and gold paid_amount_gbp: 101 = 450.00, 102 = 200.00.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD035].[test TC-035-009 the segment run on its own runs the payment load with its other loads under one run id]"
     },
     {
       "id": "TC-035-010",
       "requirement_ids": [
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-031"
       ],
       "acceptance_criterion_id": "AC-028-17",
       "category": "idempotency",
-      "description": "RULE-126 with RULE-183: a segment-only rerun on unchanged data logs 'Success' with 0 inserted, 0 updated and 0 deleted for every one of its 18 loads, including the payment load.",
-      "preconditions": "Common SetUp and run set (TC-035-005). usp_run_payment_segments twice, with new run_ids and @as_of_date 2026-06-15 both times.",
-      "expected": "Under the rerun's run_id, exactly 19 rows: run/usp_run_payment_segments 'Success' with NULL counts, and the 18 load rows of TC-035-009, each 'Success' with 0, 0, 0.",
+      "description": "RULE-126 with RULE-183: a segment-only rerun on unchanged data logs 'Success' with 0 inserted, 0 updated and 0 deleted for every one of its 21 steps, including the payment load and the three steps MOD-037 adds (silv_paid_amount_no_event, fact_paid_amount_no_event, gold_paid_amount_check; REQ-029, REQ-031).",
+      "preconditions": "Common SetUp and run set (TC-035-005). MOD-037: Layercake.silv_paid_amount_no_event and Layercake.fact_paid_amount_no_event are faked (with their defaults) in the test. usp_run_payment_segments twice, with new run_ids and @as_of_date 2026-06-15 both times.",
+      "expected": "Under the rerun's run_id, exactly 22 rows: run/usp_run_payment_segments 'Success' with NULL counts, and the 21 step rows of TC-035-009 (bronze/brnz_subs_payment, silver/silv_paid_amount_no_event, gold/fact_paid_amount_no_event and gold/gold_paid_amount_check included), each 'Success' with 0, 0, 0.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD035].[test TC-035-010 a segment only rerun on unchanged data logs Success and 0 0 0 for every load including the payment load]"
     },
