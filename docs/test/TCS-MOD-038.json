@@ -1,0 +1,161 @@
+{
+  "meta": {
+    "artefact_type": "test_conditions",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "TCS-MOD-038",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-02T09:43:59Z",
+    "status": "approved",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/MP-001.json",
+      "docs/design/DES-001.json"
+    ],
+    "approval": {
+      "approved_by": "Mike (auto-approved)",
+      "approved_at": "2026-12-02T09:50:07Z",
+      "gate": "test_design_review",
+      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+    }
+  },
+  "module_id": "MOD-038",
+  "designed_from": [
+    "docs/specs/SPEC-001.json",
+    "docs/design/MP-001.json",
+    "docs/design/DES-001.json"
+  ],
+  "conditions": [
+    {
+      "id": "TC-038-001",
+      "requirement_ids": [
+        "REQ-032"
+      ],
+      "acceptance_criterion_id": "AC-032-01",
+      "category": "happy_path",
+      "description": "After one usp_run_daily_load on S29, the reconciliation returns one five-column aggregate result set with exactly the 2025, 2026 and no-Campaign-Year rows; carried_on_events groups events by amount_campaign_year (PG6's Join counts in 2026, not its own 2025), and an event with an amount_campaign_year but a null paid amount (PG2's 2024 Join) adds no year.",
+      "preconditions": "assumes Q-080 (answered by ASM-019). SetUp fakes brnz_subs_payment, fact_membership_events, fact_paid_amount_no_event and etl_run_log (identity, defaults). S29 as landed: bronze PG1 2026 400.00 FP; PG2 2026 120.00 BDWO and 30.00 FP; PG3 2026 80.00; PG4 2026 100.00 and -100.00; PG5 2026 50.00 and -50.00; PG6 2025 30.00 and 2026 200.00; PG3 NULL year 75.00. Gold events: 3601 PG1 Renewal acy 2026 400.00; 3602 PG2 Join cy 2024 acy 2024 paid NULL; 3603 PG2 Lapse acy NULL; 3604 PG4 Renewal acy 2026 0.00; 3606 PG6 Join cy 2025 acy 2026 200.00. No-event fact: PG2 2026 150.00 (BDWO 120.00), PG3 2026 80.00, PG5 2026 0.00, PG6 2025 30.00. Every step of the daily run except the gold paid amount check is a spy, so the run leaves this gold state and the real check passes. The result is captured by INSERT ... EXEC into a five-column table, so an extra (contact-level) column fails the test.",
+      "expected": "The run row is 'Success'. Exactly 3 rows (campaign_year, source_as_landed, carried_on_events, carried_by_no_event, bad_debt_write_off): (2025, 30.00, 0.00, 30.00, 0.00), (2026, 830.00, 600.00, 230.00, 120.00), (NULL, 75.00, NULL, NULL, NULL).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD038].[test TC-038-001 after a daily run on S29 the reconciliation returns exactly the 2025 2026 and no-year rows]"
+    },
+    {
+      "id": "TC-038-002",
+      "requirement_ids": [
+        "REQ-032"
+      ],
+      "acceptance_criterion_id": "AC-032-02",
+      "category": "reconciliation",
+      "description": "On the S29 state, source_as_landed equals carried_on_events plus carried_by_no_event on every row with a Campaign Year.",
+      "preconditions": "assumes Q-080 (answered by ASM-019). SetUp fakes and S29 as in TC-038-001, as the passing run leaves it; the reconciliation is called directly.",
+      "expected": "2 rows with a Campaign Year; 0 of them with a null amount or with source_as_landed different from carried_on_events + carried_by_no_event.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD038].[test TC-038-002 on S29 source as landed equals carried on events plus carried by no event on every year row]"
+    },
+    {
+      "id": "TC-038-003",
+      "requirement_ids": [
+        "REQ-032"
+      ],
+      "acceptance_criterion_id": "AC-032-02",
+      "category": "negative",
+      "description": "Error path context: after the failed run of AC-031-03 (gold holds a no-event row PG7 2024 15.00 while live bronze has no 2024 row, so the gold paid amount check fails), the reconciliation still runs and shows the gold-only year 2024 beside the S29 rows.",
+      "preconditions": "assumes Q-080 (answered by ASM-019). Runs without the tSQLt transaction. SetUp fakes and S29 as in TC-038-001; every daily run step is a spy except the check, and for that run the stand-in for usp_load_fact_paid_amount_no_event adds (PG7, 2024, 15.00, BDWO 0.00) to the S29 gold rows. The run must raise an error whose message names 2024 (any other error is re-thrown); the error number is not asserted, as it belongs to MOD-037's check.",
+      "expected": "An error reaches the caller and the usp_run_daily_load row is 'Failed'. The reconciliation then returns exactly 4 rows: (2024, 0.00, 0.00, 15.00, 0.00), (2025, 30.00, 0.00, 30.00, 0.00), (2026, 830.00, 600.00, 230.00, 120.00), (NULL, 75.00, NULL, NULL, NULL).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD038].[test TC-038-003 after the failed run of AC-031-03 the gold-only year 2024 is visible]"
+    },
+    {
+      "id": "TC-038-004",
+      "requirement_ids": [
+        "REQ-032"
+      ],
+      "acceptance_criterion_id": "AC-032-02",
+      "category": "boundary",
+      "description": "On the PH1 and PH2 set of AC-031-05, source_as_landed is taken per contact-year at gold's 4 dp before summing by year, so it equals gold's 0.0002 (a yearly-rounded total would give 0.0001).",
+      "preconditions": "assumes Q-080 (answered by ASM-019). SetUp fakes. Bronze: PH1 and PH2 each one 2026 'Fully Paid' row of 0.000050. Gold as the AC-031-05 run leaves it: no events; no-event fact (PH1, 2026, 0.0001, 0.0000), (PH2, 2026, 0.0001, 0.0000). The result is captured at 6 dp so an unrounded value shows.",
+      "expected": "Exactly one row: (2026, 0.0002, 0.0000, 0.0002, 0.0000).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD038].[test TC-038-004 on the PH1 and PH2 set the reconciliation returns 2026 at 0.0002 on both sides]"
+    },
+    {
+      "id": "TC-038-005",
+      "requirement_ids": [
+        "REQ-032"
+      ],
+      "acceptance_criterion_id": "AC-032-02",
+      "category": "boundary",
+      "description": "source_as_landed and bad_debt_write_off round each contact-year (not each row, not the year) to 4 dp and then sum by year; a mixed contact-year's Bad Debt Write Off part is split row by row; the no-year row holds its rounded amount and NULL Bad Debt Write Off even when its row is Bad Debt Write Off.",
+      "preconditions": "assumes Q-080 (answered by ASM-019). SetUp fakes; no events. Bronze 2027: PR1 BDWO 0.000030 twice; PR2 BDWO 0.000050; PR3 BDWO 0.000050; PR4 'Fully Paid' 10.000000 and BDWO 2.345678. PR5 NULL year BDWO 12.345678 (one row). No-event fact as the MOD-037 load gives it: PR1, PR2, PR3 each (2027, 0.0001, 0.0001); PR4 (2027, 12.3457, 2.3457). Result captured at 6 dp. Per row rounding would give 12.3459 and 2.3459; yearly rounding 12.3458 and 2.3458.",
+      "expected": "Exactly two rows: (2027, 12.3460, 0.0000, 12.3460, 2.3460) and (NULL, 12.3457, NULL, NULL, NULL).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD038].[test TC-038-005 source and Bad Debt Write Off are rounded per contact-year to 4 dp before summing by year]"
+    },
+    {
+      "id": "TC-038-006",
+      "requirement_ids": [
+        "REQ-032"
+      ],
+      "acceptance_criterion_id": "AC-032-01",
+      "category": "negative",
+      "description": "A year is listed when it has a live bronze row (even one whose amounts are all NULL) or a paid amount in gold (a no-event row, or an event with a non-null paid_amount_gbp and that amount_campaign_year). Soft-deleted bronze rows, an event with an amount_campaign_year but a null paid amount, and a Lapse add nothing, and with no live no-year row there is no NULL row. bad_debt_write_off comes from bronze, not from gold's Bad Debt Write Off columns.",
+      "preconditions": "assumes Q-080 (answered by ASM-019). SetUp fakes. Bronze: Q1 2026 100.00 FP live; Q2 2026 999.00 BDWO soft-deleted; Q3 2023 FP NULL amount live; Q4 2021 50.00 soft-deleted (only 2021 row); Q5 NULL year 20.00 soft-deleted. Gold events: 3701 Q1 Renewal acy 2026 paid 100.00; 3702 Q7 Join acy 2027 paid NULL; 3703 Q1 Lapse acy NULL; 3704 Q8 Renewal acy 2022 paid 5.00 BDWO 5.00. No-event fact: (Q6, 2024, 15.00, BDWO 15.00).",
+      "expected": "Exactly 4 rows: (2022, 0.00, 5.00, 0.00, 0.00), (2023, 0.00, 0.00, 0.00, 0.00), (2024, 0.00, 0.00, 15.00, 0.00), (2026, 100.00, 100.00, 0.00, 0.00). No 2021, 2027 or NULL row.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD038].[test TC-038-006 years come from live bronze or gold paid amounts only and gold-only years show 0 on the bronze side]"
+    },
+    {
+      "id": "TC-038-007",
+      "requirement_ids": [
+        "REQ-032"
+      ],
+      "acceptance_criterion_id": "AC-032-03",
+      "category": "idempotency",
+      "description": "The reconciliation ignores @as_of_date and is read-only: calls with no argument, NULL and '2020-01-01' return the same rows, and the calls change no row of bronze, either gold fact or etl_run_log.",
+      "preconditions": "assumes Q-080 (answered by ASM-019). SetUp fakes and S29 as in TC-038-001, plus one existing etl_run_log row. Whole-table snapshots of the four tables before the three calls.",
+      "expected": "Each call returns exactly (2025, 30.00, 0.00, 30.00, 0.00), (2026, 830.00, 600.00, 230.00, 120.00), (NULL, 75.00, NULL, NULL, NULL). brnz_subs_payment, fact_membership_events, fact_paid_amount_no_event and etl_run_log each equal their snapshot (no log row added).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD038].[test TC-038-007 the as-of date is ignored and a call changes no table including etl_run_log]"
+    },
+    {
+      "id": "TC-038-008",
+      "requirement_ids": [
+        "REQ-032"
+      ],
+      "acceptance_criterion_id": "AC-032-03",
+      "category": "negative",
+      "description": "The procedure's definition references only Layercake objects: no Subs, Ext or other schema, no other database or server, so it needs no permission on the sources. Its output has no contact-level column (every result-set test captures it into the five aggregate columns only).",
+      "preconditions": "Reads sys.sql_expression_dependencies for Layercake.usp_report_paid_amount_reconciliation. Unqualified names (temporary tables, CTEs) are not counted.",
+      "expected": "The procedure exists; 0 references with a server, a database, or a schema other than Layercake; exactly 1 reference to Layercake.fact_paid_amount_no_event.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD038].[test TC-038-008 the definition references only Layercake objects]"
+    },
+    {
+      "id": "TC-038-009",
+      "requirement_ids": [
+        "REQ-032"
+      ],
+      "acceptance_criterion_id": "AC-032-04",
+      "category": "happy_path",
+      "description": "The database fact the runbook describes: the procedure takes exactly the standard @as_of_date date parameter, can be run with no argument, and returns the five-column aggregate result.",
+      "preconditions": "SetUp fakes and S29 as in TC-038-001. The runbook text, its five-column description, the EXECUTE grant step and the AMD-011 release notes are checked at the documentation review, as ASM-009 settles for document criteria; granting EXECUTE is a human step at handover (RULE-208).",
+      "expected": "sys.parameters lists exactly one parameter, @as_of_date of type date, not OUTPUT. A call with no argument returns 3 rows into the five-column shape.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD038].[test TC-038-009 the procedure takes only @as_of_date date and returns the five-column aggregate shape with no argument]"
+    },
+    {
+      "id": "TC-038-010",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-10",
+      "category": "happy_path",
+      "description": "The database fact the data lineage and release notes describe: the gold columns a Power BI full paid figure uses exist with their types (fact_membership_events.paid_amount_gbp and paid_bad_debt_write_off_gbp with amount_campaign_year; fact_paid_amount_no_event.paid_amount_gbp and paid_bad_debt_write_off_gbp by campaign_year). That no-year payments show only in the reconciliation is tested by TC-038-001.",
+      "preconditions": "Reads the real tables, renamed by FakeTable in SetUp, through tSQLt.Private_RenamedObjectLog and sys.columns. The text of docs/handover/03-data-lineage.md, 06-known-limitations.md and the AMD-011 release notes is checked at the documentation review, as ASM-009 settles for document criteria.",
+      "expected": "fact_membership_events: amount_campaign_year int NULL, paid_amount_gbp decimal(19,4) NULL, paid_bad_debt_write_off_gbp decimal(19,4) NULL. fact_paid_amount_no_event: campaign_year int NOT NULL, paid_amount_gbp decimal(19,4) NOT NULL, paid_bad_debt_write_off_gbp decimal(19,4) NOT NULL.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD038].[test TC-038-010 the gold columns the data lineage and release notes describe exist with their types]"
+    }
+  ]
+}
