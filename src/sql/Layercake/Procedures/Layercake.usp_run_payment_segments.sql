@@ -15,6 +15,12 @@
     * MOD-035 (REQ-028, RULE-183): the Subs payments bronze load runs
       with the other bronze loads, so the payments are landed before
       the event amounts read them.
+    * MOD-037 (REQ-029, REQ-031, ADR-018, ADR-019): the paid amount on
+      no event is loaded in silver straight after the event amounts (it
+      is their complement) and in gold straight after the gold event
+      columns, and the gold paid amount check runs last. A failed check
+      fails this run, so usp_run_daily_load holds back that run's daily
+      count and gold daily fact until the next successful run.
 
     A human schedules it after the Phase 1 run, e.g.:
         EXEC Layercake.usp_run_payment_segments;
@@ -53,17 +59,22 @@ BEGIN
         EXEC Layercake.usp_load_dim_currency @run_id = @run_id;
         EXEC Layercake.usp_load_dim_concession_type @run_id = @run_id;
 
-        -- 4. Member-year attributes, 5. event amounts.
+        -- 4. Member-year attributes, 5. event amounts, then the paid amount no event carries.
         EXEC Layercake.usp_load_silv_member_year_attributes @run_id = @run_id, @as_of_date = @as_of_date;
         EXEC Layercake.usp_load_silv_event_amount @run_id = @run_id;
+        EXEC Layercake.usp_load_silv_paid_amount_no_event @run_id = @run_id;
 
         -- 6. Anomalies: segment (reads attributes), then invoice (reads event amounts).
         EXEC Layercake.usp_load_silv_data_anomaly_segment @run_id = @run_id;
         EXEC Layercake.usp_load_silv_data_anomaly_invoice @run_id = @run_id;
 
-        -- 7. Silver event columns, 8. gold fact columns copied from silver.
+        -- 7. Silver event columns, 8. gold fact columns copied from silver, then the gold no-event fact.
         EXEC Layercake.usp_load_silv_membership_events_segments @run_id = @run_id;
         EXEC Layercake.usp_load_fact_membership_events_segments @run_id = @run_id;
+        EXEC Layercake.usp_load_fact_paid_amount_no_event @run_id = @run_id;
+
+        -- 9. Gold paid amount equals live bronze by Campaign Year, after every load.
+        EXEC Layercake.usp_check_gold_paid_amount @run_id = @run_id;
 
         EXEC Layercake.usp_etl_log_end @log_id, 'Success';
     END TRY
