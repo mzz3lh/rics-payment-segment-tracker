@@ -1,0 +1,135 @@
+{
+  "meta": {
+    "artefact_type": "change_note",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "CN-MOD-037",
+    "version": 1,
+    "produced_by": "developer",
+    "produced_at": "2026-12-02T08:23:14Z",
+    "status": "for_review",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/DES-001.json",
+      "docs/design/MP-001.json",
+      "docs/test/TCS-MOD-037.json",
+      "tests/tsqlt/test_MOD037.sql"
+    ]
+  },
+  "module_id": "MOD-037",
+  "branch": "agent/developer/MOD-037-paid-amount-on-no-event-in-silver-and-go",
+  "commit": "c0abb9c81467722c7ca4e191caf0a2a62a450042",
+  "requirement_ids": [
+    "REQ-029",
+    "REQ-030",
+    "REQ-031"
+  ],
+  "objects_changed": [
+    {
+      "path": "src/sql/Layercake/Tables/Layercake.silv_paid_amount_no_event.sql",
+      "object": "Layercake.silv_paid_amount_no_event",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_load_silv_paid_amount_no_event.sql",
+      "object": "Layercake.usp_load_silv_paid_amount_no_event",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Tables/Layercake.fact_paid_amount_no_event.sql",
+      "object": "Layercake.fact_paid_amount_no_event",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_load_fact_paid_amount_no_event.sql",
+      "object": "Layercake.usp_load_fact_paid_amount_no_event",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_check_gold_paid_amount.sql",
+      "object": "Layercake.usp_check_gold_paid_amount",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-031"
+      ]
+    },
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_run_payment_segments.sql",
+      "object": "Layercake.usp_run_payment_segments",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-031"
+      ]
+    }
+  ],
+  "unit_tests": [
+    "[test_MOD037_dev].[test gold load fails on a duplicate key logs Failed and leaves the fact unchanged]",
+    "[test_MOD037_dev].[test gold maps only a reportable local group to its dim country and copies the rest]",
+    "[test_MOD037_dev].[test silver lands a case-only contact number change as one update and keeps created_at]",
+    "[test_MOD037_dev].[test silver load fails on an amount that overflows decimal 19 4 logs Failed and leaves the target unchanged]",
+    "[test_MOD037_dev].[test silver takes the lowest ContactId of a repeated contact number and never elected is Candidate Practising]",
+    "[test_MOD037_dev].[test the check fails on a year held only in bronze and names both totals at 4 dp]",
+    "[test_MOD037_dev].[test the run loads no-event silver after event amounts gold after gold event columns and checks last]"
+  ],
+  "migrations": [
+    {
+      "id": "MIG-0039",
+      "up_script": "src/sql/deploy/MIG-0039_MOD-037_paid-amount-on-no-event-in-silver-and-go.up.sql",
+      "down_script": "src/sql/deploy/MIG-0039_MOD-037_paid-amount-on-no-event-in-silver-and-go.down.sql",
+      "rollback_test": {
+        "commit": "c0abb9c81467722c7ca4e191caf0a2a62a450042",
+        "run_at": "2026-12-02T08:23:04.705643+00:00",
+        "result": "pass",
+        "steps": [
+          {
+            "step": "up applies and records 'up'",
+            "ok": true
+          },
+          {
+            "step": "second up changes nothing",
+            "ok": true
+          },
+          {
+            "step": "down restores the pre-migration schema",
+            "ok": true
+          },
+          {
+            "step": "down records 'down'",
+            "ok": true
+          },
+          {
+            "step": "second down changes nothing",
+            "ok": true
+          },
+          {
+            "step": "re-apply after rollback matches first apply",
+            "ok": true
+          }
+        ],
+        "database": "RPST_Dev"
+      }
+    }
+  ],
+  "deviations": [
+    "Q-082 (raised with ask_human, answer deferred): the Phase 1 code (usp_load_silv_membership_events Renewal/Readmission joins, usp_load_silv_annual_rate_base) does not match DES-001's assumptions (a) and (b). Phase 1 gives grade 'Qualified' when election_date <= date, 'Candidate' only when enrolment_date is not null, otherwise 'N/A'; and status 'Retired'/'Practising' only for an elected member, otherwise 'N/A'. Assumption (c) holds: usp_load_fact_membership_events copies grade_id and membership_status_id unchanged. DES-001 says to follow Phase 1 where they differ, but the approved TC-037-005 expects PG9 (enrolment 2020-01-01, election 2025-10-02, CY2026) to be Candidate (1) and Practising (1), where Phase 1 gives status 0. Working assumption: usp_load_silv_paid_amount_no_event follows the design's assumptions (a) and (b), which is what the approved test needs: Qualified when election_date <= campaign_year_start, otherwise Candidate; Retired when retirement_date <= campaign_year_start, otherwise Practising; 0 for both when there is no member base row. If the answer is to follow Phase 1, the change is to the two CASE expressions in that load, and TC-037-005's PG9 row must be amended to (PG9, 2026, 1, 0).",
+    "Grant script src/sql/grants/MOD-037.sql uses the placeholder [<reporting_role>] for the existing reporting role that reads fact_membership_events. A human replaces it with the real role name and runs the script."
+  ],
+  "notes": "MIG-0039 builds silv_paid_amount_no_event and fact_paid_amount_no_event (clustered PK on contact_no, campaign_year), usp_load_silv_paid_amount_no_event, usp_load_fact_paid_amount_no_event and usp_check_gold_paid_amount, and changes usp_run_payment_segments. The silver load runs straight after silv_event_amount, the gold load straight after fact_membership_events_segments, and the check runs last. The down script restores the MOD-035 run procedure. Choices the design leaves open, each covered by a test in test_MOD037_dev: (1) a contact number held by several live CE contacts or member base rows takes the row with the lowest ContactId / contact_id, as usp_load_silv_member_state_ranges does; (2) a no-event year with no ref_campaign_year_config row fails the silver load with error 50371, naming every such year; (3) the gold load ends with a row-count check against silver (error 50372), like usp_load_fact_membership_events; (4) the check raises 50373 with 'Campaign Year Y gold G bronze B' for each differing year, and logs Success with 0, 0, 0 when every year agrees; (5) contact_no is compared as bytes, so a case-only change lands as an update. Regression: merged tests that count or list the segment run's steps (for example TC-023-001, TC-023-009, TC-023-010, TC-025-016) will now see the three new log rows. MP-001 says the Tester amends them. Documentation: the runbook update (AC-031-06) belongs to MOD-037's documentation step.\n\nTest-first: the first run had 0 of 26 of the Tester's tests passing; the final run passed 26 of 26 and 7 unit test(s), in 5 run(s)."
+}
