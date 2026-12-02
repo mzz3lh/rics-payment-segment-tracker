@@ -4,10 +4,10 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-016",
-    "version": 6,
+    "version": 7,
     "produced_by": "tester",
-    "produced_at": "2026-11-30T15:17:18Z",
-    "status": "rejected",
+    "produced_at": "2026-12-02T08:41:51Z",
+    "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
@@ -15,9 +15,9 @@
     ],
     "approval": {
       "approved_by": "Claude (PO, on Mike's delegation)",
-      "approved_at": "2026-12-02T08:40:15Z",
+      "approved_at": "2026-12-02T08:42:20Z",
       "gate": "test_design_review",
-      "comments": "Reopened for MOD-037: MOD-037 adds three steps to usp_run_payment_segments under the same run_id (DES-001, MP-001): ('silver','silv_paid_amount_no_event'), ('gold','fact_paid_amount_no_event') and ('gold','gold_paid_amount_check'), each Success and 0,0,0 on a rerun on unchanged data. TC-016-005, TC-016-006, TC-023-001, TC-023-009, TC-023-010, TC-024-022, TC-024-024, TC-025-015, TC-025-016, TC-035-009, TC-035-010: add only those three steps to the listed or counted steps (counts +3). TC-036-002: keep its assertions; make its usp_run_daily_load work with the new loads, either by seeding or faking ref_campaign_year_config for 2024 to 2026 or by spying the three new procedures, and nothing else. Keep the requirement IDs (REQ-029 to REQ-031 may be added, none removed); fakes or set-up that isolate only the new steps are fine; change no other condition, test or expected result."
+      "comments": "Reopen check for MOD-037: TC-016-005 and TC-016-006 add only the three MOD-037 steps (22 rows; 21 loads at 0,0,0), with silv_paid_amount_no_event and fact_paid_amount_no_event faked empty to isolate them; REQ-029 and REQ-031 added, none removed; nothing else changed."
     }
   },
   "module_id": "MOD-016",
@@ -87,13 +87,15 @@
       "requirement_ids": [
         "REQ-016",
         "REQ-001",
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-031"
       ],
       "acceptance_criterion_id": "AC-016-02",
       "category": "happy_path",
-      "description": "Every new load the design lists runs once in the run and is logged under the run's run_id, and the run logs its own row. Since MOD-035 (RULE-183) that includes the bronze payment load usp_load_brnz_subs_payment. Order is not asserted here (TC-016-001 shows it through the outputs).",
-      "preconditions": "assumes (question deferred 2026-11-12) the run procedure interface stated in TC-016-001, including its own 'run' row. Standard SetUp scenario; run with a fixed @run_id and @as_of_date 2025-06-15. MOD-035: Subs.vwSubsPayments and Layercake.brnz_subs_payment (with its defaults) are faked empty in the test, so the payment load lands no rows.",
-      "expected": "etl_run_log holds exactly 19 rows, all with that run_id and status 'Success': run/usp_run_payment_segments; bronze/brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession, brnz_subs_payment; silver/silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type; gold/dim_payment_method, dim_payer_type, dim_currency, dim_concession_type; silver/silv_member_year_attributes, silv_event_amount, silv_data_anomaly_segment, silv_data_anomaly_invoice, silv_membership_events_segments; gold/fact_membership_events_segments. No row has another run_id.",
+      "description": "Every new load the design lists runs once in the run and is logged under the run's run_id, and the run logs its own row. Since MOD-035 (RULE-183) that includes the bronze payment load usp_load_brnz_subs_payment. Since MOD-037 (REQ-029, REQ-031, ADR-018, ADR-019) it also includes the no-event silver load (silver/silv_paid_amount_no_event), the no-event gold load (gold/fact_paid_amount_no_event) and the gold paid amount check (gold/gold_paid_amount_check), under the same run_id. Order is not asserted here (TC-016-001 shows it through the outputs).",
+      "preconditions": "assumes ASM-008: the run procedure interface stated in TC-016-001, including its own 'run' row. Standard SetUp scenario; run with a fixed @run_id and @as_of_date 2025-06-15. MOD-035: Subs.vwSubsPayments and Layercake.brnz_subs_payment (with its defaults) are faked empty in the test, so the payment load lands no rows. MOD-037: Layercake.silv_paid_amount_no_event and Layercake.fact_paid_amount_no_event are faked (with their defaults); with no payment rows there is no no-event amount and both gold and bronze totals are empty, so the check passes.",
+      "expected": "etl_run_log holds exactly 22 rows, all with that run_id and status 'Success': run/usp_run_payment_segments; bronze/brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession, brnz_subs_payment; silver/silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type; gold/dim_payment_method, dim_payer_type, dim_currency, dim_concession_type; silver/silv_member_year_attributes, silv_event_amount, silv_paid_amount_no_event, silv_data_anomaly_segment, silv_data_anomaly_invoice, silv_membership_events_segments; gold/fact_membership_events_segments, fact_paid_amount_no_event, gold_paid_amount_check. No row has another run_id.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD016].[test TC-016-005 one run logs every load as a Success step under the run id]"
     },
@@ -101,13 +103,15 @@
       "id": "TC-016-006",
       "requirement_ids": [
         "REQ-016",
-        "REQ-028"
+        "REQ-028",
+        "REQ-029",
+        "REQ-031"
       ],
       "acceptance_criterion_id": "AC-016-02",
       "category": "idempotency",
-      "description": "AC-016-02: a second full run on unchanged synthetic data records 0 inserted, 0 updated and 0 deleted for every new or changed table, including the MOD-035 bronze payment load (RULE-183), the silv_data_anomaly row count is unchanged, and every table the run writes is identical to the snapshot taken after the first run.",
-      "preconditions": "assumes (question deferred 2026-11-12) the run procedure interface stated in TC-016-001. Standard SetUp scenario; run twice with two run_ids and @as_of_date 2025-06-15; full-table snapshots after the first run. MOD-035: Subs.vwSubsPayments and Layercake.brnz_subs_payment (with its defaults) are faked empty in the test. The changed Phase 1 loads that run inside the Phase 1 run (usp_load_brnz_subs_status, usp_load_silv_member_base) are not part of usp_run_payment_segments; their reruns are covered by the MOD-017 and MOD-018 suites in the regression run.",
-      "expected": "The second run's 18 load rows (the TC-016-005 steps except the 'run' row, bronze/brnz_subs_payment included) are each 'Success' with rows_inserted 0, rows_updated 0, rows_deleted 0. silv_data_anomaly still holds 4 rows. brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession, silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type, silv_member_year_attributes, silv_event_amount, silv_data_anomaly, silv_membership_events, fact_membership_events and the four dimensions equal their snapshots in every column.",
+      "description": "AC-016-02: a second full run on unchanged synthetic data records 0 inserted, 0 updated and 0 deleted for every new or changed table, including the MOD-035 bronze payment load (RULE-183) and the three MOD-037 steps (silv_paid_amount_no_event, fact_paid_amount_no_event and the gold paid amount check, REQ-029, REQ-031), the silv_data_anomaly row count is unchanged, and every table the run writes is identical to the snapshot taken after the first run.",
+      "preconditions": "assumes ASM-008: the run procedure interface stated in TC-016-001. Standard SetUp scenario; run twice with two run_ids and @as_of_date 2025-06-15; full-table snapshots after the first run. MOD-035: Subs.vwSubsPayments and Layercake.brnz_subs_payment (with its defaults) are faked empty in the test. MOD-037: Layercake.silv_paid_amount_no_event and Layercake.fact_paid_amount_no_event are faked (with their defaults). The changed Phase 1 loads that run inside the Phase 1 run (usp_load_brnz_subs_status, usp_load_silv_member_base) are not part of usp_run_payment_segments; their reruns are covered by the MOD-017 and MOD-018 suites in the regression run.",
+      "expected": "The second run's 21 load rows (the TC-016-005 steps except the 'run' row, bronze/brnz_subs_payment, silver/silv_paid_amount_no_event, gold/fact_paid_amount_no_event and gold/gold_paid_amount_check included) are each 'Success' with rows_inserted 0, rows_updated 0, rows_deleted 0. silv_data_anomaly still holds 4 rows. brnz_subs_invoice, brnz_subs_invoice_line, brnz_corporate_subscription, brnz_concession, silv_ref_invoice_line_type, silv_ref_currency, silv_ref_concession_type, silv_member_year_attributes, silv_event_amount, silv_data_anomaly, silv_membership_events, fact_membership_events and the four dimensions equal their snapshots in every column.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD016].[test TC-016-006 a second full run on unchanged data logs 0 0 0 for every load and changes nothing]"
     },
