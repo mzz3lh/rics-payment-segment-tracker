@@ -126,3 +126,10 @@ The segment run now logs three more steps:
 - Grade and status on the no-event fact are as at 1 October. A member who changes grade or retires during a year with no event keeps their 1 October values for that year.
 - The paid amount is still as at the load, restated in place, with no payment-date history and nothing before 2022 (as in RN-002).
 - Excluding Bad Debt Write Off from the default totals is not decided. The amounts let a report do either.
+- Bad Debt Write Off is as Subs marks it. `Subs.usp_Refresh_SubsInvoices` sets the 'Bad Debt Write Off' payment status only for invoices that have a CRM task with a 'Bad Debt ... Subscription' subject. That logic dates from September 2026, so in practice only CY2026 has any (931 rows, £130,633.17 at deployment).
+  - Earlier write-offs, if any, show under the invoice's other payment status and are not identified.
+  - Identifying them would need a change in Subs or CRM, not in RPST.
+
+## First production run (checked 2026-12-02)
+
+After deployment, gold total paid equalled the landed payments and the client's Subs payments figure for every Campaign Year, CY2022 to CY2027, with a 0.00 difference throughout. The gold paid check logged Success.
