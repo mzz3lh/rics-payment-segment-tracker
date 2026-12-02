@@ -158,6 +158,9 @@ BEGIN
     -- MOD-035 (RULE-183): the segment run also lands Subs.vwSubsPayments; both faked empty.
     EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
     EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+    -- MOD-037 (REQ-029, REQ-031): the no-event silver and gold tables, faked empty.
+    EXEC tSQLt.FakeTable 'Layercake.silv_paid_amount_no_event', @Defaults = 1;
+    EXEC tSQLt.FakeTable 'Layercake.fact_paid_amount_no_event', @Defaults = 1;
 
     EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_silv_daily_count',
         @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''silver'', ''daily_count_stub'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'';';
@@ -190,10 +193,13 @@ BEGIN
         ('gold', 'dim_concession_type', 'Success', 1),
         ('silver', 'silv_member_year_attributes', 'Success', 1),
         ('silver', 'silv_event_amount', 'Success', 1),
+        ('silver', 'silv_paid_amount_no_event', 'Success', 1),
         ('silver', 'silv_data_anomaly_segment', 'Success', 1),
         ('silver', 'silv_data_anomaly_invoice', 'Success', 1),
         ('silver', 'silv_membership_events_segments', 'Success', 1),
         ('gold', 'fact_membership_events_segments', 'Success', 1),
+        ('gold', 'fact_paid_amount_no_event', 'Success', 1),
+        ('gold', 'gold_paid_amount_check', 'Success', 1),
         ('silver', 'daily_count_stub', 'Success', 1),
         ('gold', 'daily_fact_stub', 'Success', 1)
     ) AS v(layer, step_name, status, row_count);
@@ -697,6 +703,9 @@ BEGIN
     -- MOD-035 (RULE-183): the segment run also lands Subs.vwSubsPayments; both faked empty.
     EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
     EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+    -- MOD-037 (REQ-029, REQ-031): the no-event silver and gold tables, faked empty.
+    EXEC tSQLt.FakeTable 'Layercake.silv_paid_amount_no_event', @Defaults = 1;
+    EXEC tSQLt.FakeTable 'Layercake.fact_paid_amount_no_event', @Defaults = 1;
 
     EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_silv_daily_count',
         @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''silver'', ''daily_count_stub'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'';';
@@ -726,10 +735,13 @@ BEGIN
         ('gold', 'dim_concession_type', 'Success', 0, 0, 0),
         ('silver', 'silv_member_year_attributes', 'Success', 0, 0, 0),
         ('silver', 'silv_event_amount', 'Success', 0, 0, 0),
+        ('silver', 'silv_paid_amount_no_event', 'Success', 0, 0, 0),
         ('silver', 'silv_data_anomaly_segment', 'Success', 0, 0, 0),
         ('silver', 'silv_data_anomaly_invoice', 'Success', 0, 0, 0),
         ('silver', 'silv_membership_events_segments', 'Success', 0, 0, 0),
-        ('gold', 'fact_membership_events_segments', 'Success', 0, 0, 0)
+        ('gold', 'fact_membership_events_segments', 'Success', 0, 0, 0),
+        ('gold', 'fact_paid_amount_no_event', 'Success', 0, 0, 0),
+        ('gold', 'gold_paid_amount_check', 'Success', 0, 0, 0)
     ) AS v(layer, step_name, status, rows_inserted, rows_updated, rows_deleted);
 
     SELECT l.layer, l.step_name, l.status, l.rows_inserted, l.rows_updated, l.rows_deleted
@@ -747,6 +759,9 @@ BEGIN
     -- MOD-035 (RULE-183): the segment run also lands Subs.vwSubsPayments; both faked empty.
     EXEC tSQLt.FakeTable 'Subs.vwSubsPayments';
     EXEC tSQLt.FakeTable 'Layercake.brnz_subs_payment', @Defaults = 1;
+    -- MOD-037 (REQ-029, REQ-031): the no-event silver and gold tables, faked empty.
+    EXEC tSQLt.FakeTable 'Layercake.silv_paid_amount_no_event', @Defaults = 1;
+    EXEC tSQLt.FakeTable 'Layercake.fact_paid_amount_no_event', @Defaults = 1;
 
     EXEC tSQLt.SpyProcedure @ProcedureName = N'Layercake.usp_load_silv_daily_count',
         @CommandToExecute = N'DECLARE @l bigint; EXEC Layercake.usp_etl_log_start @run_id, ''silver'', ''daily_count_stub'', @l OUTPUT; EXEC Layercake.usp_etl_log_end @l, ''Success'';';
@@ -797,10 +812,13 @@ BEGIN
         ('gold', 'dim_concession_type', 'Success', 0, 0, 0),
         ('silver', 'silv_member_year_attributes', 'Success', 0, 0, 0),
         ('silver', 'silv_event_amount', 'Success', 0, 0, 0),
+        ('silver', 'silv_paid_amount_no_event', 'Success', 0, 0, 0),
         ('silver', 'silv_data_anomaly_segment', 'Success', 0, 0, 0),
         ('silver', 'silv_data_anomaly_invoice', 'Success', 0, 0, 0),
         ('silver', 'silv_membership_events_segments', 'Success', 0, 0, 0),
-        ('gold', 'fact_membership_events_segments', 'Success', 0, 0, 0)
+        ('gold', 'fact_membership_events_segments', 'Success', 0, 0, 0),
+        ('gold', 'fact_paid_amount_no_event', 'Success', 0, 0, 0),
+        ('gold', 'gold_paid_amount_check', 'Success', 0, 0, 0)
     ) AS v(layer, step_name, status, rows_inserted, rows_updated, rows_deleted);
 
     SELECT l.layer, l.step_name, l.status, l.rows_inserted, l.rows_updated, l.rows_deleted
