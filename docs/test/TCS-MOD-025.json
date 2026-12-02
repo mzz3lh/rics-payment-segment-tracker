@@ -4,10 +4,10 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-025",
-    "version": 3,
+    "version": 4,
     "produced_by": "tester",
-    "produced_at": "2026-11-30T15:24:07Z",
-    "status": "rejected",
+    "produced_at": "2026-12-02T08:48:01Z",
+    "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
@@ -15,9 +15,9 @@
     ],
     "approval": {
       "approved_by": "Claude (PO, on Mike's delegation)",
-      "approved_at": "2026-12-02T08:40:15Z",
+      "approved_at": "2026-12-02T08:48:31Z",
       "gate": "test_design_review",
-      "comments": "Reopened for MOD-037: MOD-037 adds three steps to usp_run_payment_segments under the same run_id (DES-001, MP-001): ('silver','silv_paid_amount_no_event'), ('gold','fact_paid_amount_no_event') and ('gold','gold_paid_amount_check'), each Success and 0,0,0 on a rerun on unchanged data. TC-016-005, TC-016-006, TC-023-001, TC-023-009, TC-023-010, TC-024-022, TC-024-024, TC-025-015, TC-025-016, TC-035-009, TC-035-010: add only those three steps to the listed or counted steps (counts +3). TC-036-002: keep its assertions; make its usp_run_daily_load work with the new loads, either by seeding or faking ref_campaign_year_config for 2024 to 2026 or by spying the three new procedures, and nothing else. Keep the requirement IDs (REQ-029 to REQ-031 may be added, none removed); fakes or set-up that isolate only the new steps are fine; change no other condition, test or expected result."
+      "comments": "Reopen check for MOD-037: TC-025-015 and TC-025-016 add only the three MOD-037 steps (22 and 26 rows) using SpyProcedure stand-ins, with assertions confined to those steps; REQ-029 and REQ-031 added, none removed; nothing else changed."
     }
   },
   "module_id": "MOD-025",
@@ -212,13 +212,15 @@
     {
       "id": "TC-025-015",
       "requirement_ids": [
-        "REQ-023"
+        "REQ-023",
+        "REQ-029",
+        "REQ-031"
       ],
       "acceptance_criterion_id": "AC-023-07",
       "category": "happy_path",
-      "description": "RULE-140: bronze holds rows from an earlier load, and the source now holds the AC-023-01 set. With no manual step first, one usp_run_payment_segments call logs 'Success' on its own row, on the corporate subscription load and on every later step, and bronze holds the 8 AC-023-01 rows. Since MOD-035 (RULE-183) the run also logs the bronze payment load usp_load_brnz_subs_payment.",
-      "preconditions": "assumes Q-027. Full-run arrangement as TC-025-013 (the 14 loads that don't read the table are stand-ins that log 'Success'; ASM-008 interface). MOD-035 (RULE-183, DEF-022): usp_run_payment_segments now also calls usp_load_brnz_subs_payment, which runs for real over Subs.vwSubsPayments and Layercake.brnz_subs_payment, both faked empty. Earlier bronze rows, all live: C2201 ('SCH-020', 'Scheme Twenty', 2025, Active, Active), C2203 (same scheme, Inactive, Active) and C2290 (same scheme, Active, Active; not in the source). One call with a fixed run_id and @as_of_date 2025-06-15.",
-      "expected": "Under the run_id, etl_run_log holds exactly 19 rows, all 'Success'. The run/usp_run_payment_segments row has no row counts. The bronze/brnz_corporate_subscription row has 6 inserted, 1 updated and 1 deleted. The bronze/brnz_subs_payment row has 0 inserted, 0 updated and 0 deleted. Bronze: C2201, C2202 and C2208 live Active/Active; C2203 to C2207 live Inactive/Inactive; all on 'SCH-020', 'Scheme Twenty', 2025. C2290 has _is_deleted 1. There is no row for C2301 or C2302.",
+      "description": "RULE-140: bronze holds rows from an earlier load, and the source now holds the AC-023-01 set. With no manual step first, one usp_run_payment_segments call logs 'Success' on its own row, on the corporate subscription load and on every later step, and bronze holds the 8 AC-023-01 rows. Since MOD-035 (RULE-183) the run also logs the bronze payment load usp_load_brnz_subs_payment. Since MOD-037 (REQ-029, REQ-031, ADR-018, ADR-019) it also logs the silver and gold no-event loads and the gold paid amount check under the same run_id.",
+      "preconditions": "assumes Q-027. Full-run arrangement as TC-025-013 (the 14 loads that don't read the table are stand-ins that log 'Success'; ASM-008 interface). MOD-035 (RULE-183, DEF-022): usp_run_payment_segments now also calls usp_load_brnz_subs_payment, which runs for real over Subs.vwSubsPayments and Layercake.brnz_subs_payment, both faked empty. MOD-037: usp_load_silv_paid_amount_no_event, usp_load_fact_paid_amount_no_event and usp_check_gold_paid_amount do not read brnz_corporate_subscription, so the test replaces them with stand-ins that log one 'Success' step (0, 0, 0) under the run_id they receive (silver/silv_paid_amount_no_event, gold/fact_paid_amount_no_event, gold/gold_paid_amount_check); their own behaviour is tested by MOD-037. Earlier bronze rows, all live: C2201 ('SCH-020', 'Scheme Twenty', 2025, Active, Active), C2203 (same scheme, Inactive, Active) and C2290 (same scheme, Active, Active; not in the source). One call with a fixed run_id and @as_of_date 2025-06-15.",
+      "expected": "Under the run_id, etl_run_log holds exactly 22 rows, all 'Success'. The run/usp_run_payment_segments row has no row counts. The bronze/brnz_corporate_subscription row has 6 inserted, 1 updated and 1 deleted. The bronze/brnz_subs_payment row has 0 inserted, 0 updated and 0 deleted. silver/silv_paid_amount_no_event, gold/fact_paid_amount_no_event and gold/gold_paid_amount_check each have one 'Success' row with 0, 0, 0. Bronze: C2201, C2202 and C2208 live Active/Active; C2203 to C2207 live Inactive/Inactive; all on 'SCH-020', 'Scheme Twenty', 2025. C2290 has _is_deleted 1. There is no row for C2301 or C2302.",
       "framework": "tsqlt",
       "test_ref": "[test_MOD025].[test TC-025-015 one segment run over earlier bronze rows ends Success on every step and lands the 8 rows]"
     },
@@ -226,13 +228,15 @@
       "id": "TC-025-016",
       "requirement_ids": [
         "REQ-023",
-        "REQ-026"
+        "REQ-026",
+        "REQ-029",
+        "REQ-031"
       ],
       "acceptance_criterion_id": "AC-023-07",
       "category": "happy_path",
-      "description": "RULE-140: starting again from the same state, one usp_run_daily_load call also ends 'Success' with the same 8 rows. Since MOD-035 (RULE-183) the segment run inside it also logs the bronze payment load usp_load_brnz_subs_payment.",
-      "preconditions": "assumes Q-027. Arrangement as TC-025-015, including the empty fakes of Subs.vwSubsPayments and Layercake.brnz_subs_payment for the MOD-035 payment load (RULE-183, DEF-022). In addition, the Phase 1 orchestrators usp_load_bronze, usp_load_silver and usp_load_gold are stand-ins that log one 'Success' row each: MOD-025 doesn't change them, and their own suites test them. DEF-008 (MOD-029, ADR-012, RULE-158): usp_run_daily_load now also calls usp_load_silv_daily_count and usp_load_fact_daily_member_count_detail after usp_run_payment_segments, so both are spied with no stand-in command: they write no log row, and MOD-022 and MOD-026 to MOD-029 test them. There is no as-of date, so the attributes load uses today; Campaign Years to 2060 cover it. One call of usp_run_daily_load.",
-      "expected": "Under the daily run's run_id there are exactly 23 rows, all 'Success': usp_run_daily_load, the 3 stand-ins, usp_run_payment_segments and its 18 loads. The brnz_corporate_subscription row has 6 inserted, 1 updated and 1 deleted. The bronze brnz_subs_payment row has 0 inserted, 0 updated and 0 deleted. Bronze holds the same 9 rows as in TC-025-015 (8 live, C2290 soft-deleted).",
+      "description": "RULE-140: starting again from the same state, one usp_run_daily_load call also ends 'Success' with the same 8 rows. Since MOD-035 (RULE-183) the segment run inside it also logs the bronze payment load usp_load_brnz_subs_payment. Since MOD-037 (REQ-029, REQ-031, ADR-018, ADR-019) the segment run also logs the silver and gold no-event loads and the gold paid amount check under the daily run's run_id.",
+      "preconditions": "assumes Q-027. Arrangement as TC-025-015, including the empty fakes of Subs.vwSubsPayments and Layercake.brnz_subs_payment for the MOD-035 payment load (RULE-183, DEF-022) and the MOD-037 stand-ins for usp_load_silv_paid_amount_no_event, usp_load_fact_paid_amount_no_event and usp_check_gold_paid_amount, each logging one 'Success' step (0, 0, 0) under the run_id they receive (their own behaviour is tested by MOD-037). In addition, the Phase 1 orchestrators usp_load_bronze, usp_load_silver and usp_load_gold are stand-ins that log one 'Success' row each: MOD-025 doesn't change them, and their own suites test them. DEF-008 (MOD-029, ADR-012, RULE-158): usp_run_daily_load now also calls usp_load_silv_daily_count and usp_load_fact_daily_member_count_detail after usp_run_payment_segments, so both are spied with no stand-in command: they write no log row, and MOD-022 and MOD-026 to MOD-029 test them. There is no as-of date, so the attributes load uses today; Campaign Years to 2060 cover it. One call of usp_run_daily_load.",
+      "expected": "Under the daily run's run_id there are exactly 26 rows, all 'Success': usp_run_daily_load, the 3 stand-ins, usp_run_payment_segments and its 21 steps (18 loads plus silv_paid_amount_no_event, fact_paid_amount_no_event and gold_paid_amount_check). The brnz_corporate_subscription row has 6 inserted, 1 updated and 1 deleted. The bronze brnz_subs_payment row has 0 inserted, 0 updated and 0 deleted. silver/silv_paid_amount_no_event, gold/fact_paid_amount_no_event and gold/gold_paid_amount_check each have one 'Success' row with 0, 0, 0. Bronze holds the same 9 rows as in TC-025-015 (8 live, C2290 soft-deleted).",
       "framework": "tsqlt",
       "test_ref": "[test_MOD025].[test TC-025-016 one daily run over earlier bronze rows ends Success and lands the 8 rows]"
     },
