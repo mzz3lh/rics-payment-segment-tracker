@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "artefact_type": "change_note",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "CN-MOD-038",
+    "version": 1,
+    "produced_by": "developer",
+    "produced_at": "2026-12-02T10:00:17Z",
+    "status": "for_review",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/DES-001.json",
+      "docs/design/MP-001.json",
+      "docs/test/TCS-MOD-038.json",
+      "tests/tsqlt/test_MOD038.sql"
+    ]
+  },
+  "module_id": "MOD-038",
+  "branch": "agent/developer/MOD-038-paid-amount-reconciliation-and-amd-011-h",
+  "commit": "d686e1f5437a33a31efcc20f1fac96bc884e9cf4",
+  "requirement_ids": [
+    "REQ-032",
+    "REQ-029"
+  ],
+  "objects_changed": [
+    {
+      "path": "src/sql/Layercake/Procedures/Layercake.usp_report_paid_amount_reconciliation.sql",
+      "object": "Layercake.usp_report_paid_amount_reconciliation",
+      "change": "added",
+      "requirement_ids": [
+        "REQ-032"
+      ]
+    }
+  ],
+  "unit_tests": [
+    "[test_MOD038_dev].[test a no-year row whose live amounts are all NULL shows 0 and only live no-year rows count]",
+    "[test_MOD038_dev].[test negative contact-years round away from zero and Bad Debt Write Off matches its status ignoring case]",
+    "[test_MOD038_dev].[test the five result columns are int and decimal(19,4) in order]",
+    "[test_MOD038_dev].[test with no bronze and no gold paid amount the report returns no rows]"
+  ],
+  "migrations": [
+    {
+      "id": "MIG-0040",
+      "up_script": "src/sql/deploy/MIG-0040_MOD-038_paid-amount-reconciliation-and-amd-011-h.up.sql",
+      "down_script": "src/sql/deploy/MIG-0040_MOD-038_paid-amount-reconciliation-and-amd-011-h.down.sql",
+      "rollback_test": {
+        "commit": "d686e1f5437a33a31efcc20f1fac96bc884e9cf4",
+        "run_at": "2026-12-02T10:00:08.491233+00:00",
+        "result": "pass",
+        "steps": [
+          {
+            "step": "up applies and records 'up'",
+            "ok": true
+          },
+          {
+            "step": "second up changes nothing",
+            "ok": true
+          },
+          {
+            "step": "down restores the pre-migration schema",
+            "ok": true
+          },
+          {
+            "step": "down records 'down'",
+            "ok": true
+          },
+          {
+            "step": "second down changes nothing",
+            "ok": true
+          },
+          {
+            "step": "re-apply after rollback matches first apply",
+            "ok": true
+          }
+        ],
+        "database": "RPST_Dev"
+      }
+    }
+  ],
+  "deviations": [
+    "Grant script src/sql/grants/MOD-038.sql uses the placeholder role [<reporting_role>] for EXECUTE on Layercake.usp_report_paid_amount_reconciliation, because the design names the existing reporting role but not its name. A human replaces the placeholder and runs the script at handover (RULE-208).",
+    "TC-038-010 (test_MOD038) could not pass on any build. It filtered tSQLt.Private_RenamedObjectLog on PARSENAME(r.OriginalName, 2) = N'Layercake', but tSQLt stores only the bracketed object name there. The question was raised (ASM-022 to ASM-024), and the test design was reopened for TC-038-010 only to delete that one filter line (decided under Mike's delegation, 2026-12-02). This was a defect in the test. No code was changed for it."
+  ],
+  "notes": "MIG-0040 builds Layercake.usp_report_paid_amount_reconciliation (REQ-032, RULE-205 to RULE-208). It returns one aggregate row per Campaign Year found in live bronze or in gold, with source_as_landed, carried_on_events (summed by amount_campaign_year), carried_by_no_event and bad_debt_write_off. Each contact-year is held at gold's stored precision of decimal(19,4). Live bronze rows with no Campaign Year get a row with campaign_year NULL that holds source_as_landed only. The procedure is read-only, reads Layercake objects only, and takes @as_of_date, which it ignores (ADR-003). Results: Tester suite and dev unit tests 14 of 14 pass after the TC-038-010 amendment; the round trip passes; check passes, with sqlfluff findings advisory only. Handover: a human runs the EXECUTE grant (placeholder role, see deviations).\n\nTest-first: the first run had 10 of 10 of the Tester's tests passing; the final run passed 10 of 10 and 4 unit test(s), in 1 run(s)."
+}
