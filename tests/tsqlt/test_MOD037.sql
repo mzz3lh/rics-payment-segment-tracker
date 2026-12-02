@@ -358,7 +358,7 @@ BEGIN
     SELECT v.contact_no, v.campaign_year, v.grade_id, v.membership_status_id
     INTO #Expected
     FROM (VALUES (N'PG8', 2026, 2, 2),
-                 (N'PG9', 2026, 1, 1),
+                 (N'PG9', 2026, 1, 0),
                  (N'PG10', 2026, 2, 1)) AS v(contact_no, campaign_year, grade_id, membership_status_id);
 
     SELECT s.contact_no, s.campaign_year, s.grade_id, s.membership_status_id

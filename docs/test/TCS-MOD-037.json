@@ -4,10 +4,10 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "TCS-MOD-037",
-    "version": 1,
+    "version": 2,
     "produced_by": "tester",
-    "produced_at": "2026-12-02T07:53:26Z",
-    "status": "rejected",
+    "produced_at": "2026-12-02T08:52:29Z",
+    "status": "approved",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
@@ -15,9 +15,9 @@
     ],
     "approval": {
       "approved_by": "Claude (PO, on Mike's delegation)",
-      "approved_at": "2026-12-02T08:40:27Z",
+      "approved_at": "2026-12-02T08:53:07Z",
       "gate": "test_design_review",
-      "comments": "Reopened: TC-037-005 (ASM-020, Q-082): grade and status of a no-event contact-year follow the Phase 1 events load rule as at campaign_year_start, as DES-001 requires where its assumptions differ from Phase 1: grade Qualified when election_date <= d, else Candidate when enrolment_date is not null, else N/A 0; status only when elected (Retired when retirement_date <= d, else Practising), else N/A 0. Change only PG9's expected row to (PG9, 2026, grade 1 Candidate, status 0 N/A) in silver and gold, and the condition text to match. Change no other condition, test or expected result."
+      "comments": "Reopen check (ASM-020, Q-082): TC-037-005 changes only PG9's expected row to (PG9, 2026, 1 Candidate, 0 N/A) and the condition text to the Phase 1 events load rule; nothing else changed."
     }
   },
   "module_id": "MOD-037",
@@ -87,9 +87,9 @@
       ],
       "acceptance_criterion_id": "AC-029-05",
       "category": "boundary",
-      "description": "Grade and membership status of a no-event row are set as at the Campaign Year's campaign_year_start (1 October 2025 for 2026), with the dates on that day inclusive.",
-      "preconditions": "assumes Q-077 (answered by ASM-019). Common SetUp; loads run directly. No events. 2026 payments of 10.00 for PG8, PG9, PG10. Base rows: PG8 election 2025-10-01, retirement 2025-10-01; PG9 enrolment 2020-01-01, election 2025-10-02, retirement 2025-10-02; PG10 election 2025-09-30, retirement 2025-10-02.",
-      "expected": "Silver and gold (contact, cy, grade, status): PG8 (2026, 2 Qualified, 2 Retired); PG9 (2026, 1 Candidate, 1 Practising); PG10 (2026, 2 Qualified, 1 Practising).",
+      "description": "Grade and membership status of a no-event row follow the Phase 1 events load rule as at the Campaign Year's campaign_year_start d (1 October 2025 for 2026), with dates on d inclusive: grade Qualified when election_date <= d, else Candidate when enrolment_date is not null, else N/A 0; status only when elected (Retired when retirement_date <= d, else Practising), else N/A 0.",
+      "preconditions": "assumes Q-077 (answered by ASM-019), with Q-082 answered by ASM-020 (DES-001: where its assumptions differ from Phase 1, the load follows the Phase 1 rule). Common SetUp; loads run directly. No events. 2026 payments of 10.00 for PG8, PG9, PG10. Base rows: PG8 election 2025-10-01, retirement 2025-10-01; PG9 enrolment 2020-01-01, election 2025-10-02, retirement 2025-10-02; PG10 election 2025-09-30, retirement 2025-10-02.",
+      "expected": "Silver and gold (contact, cy, grade, status): PG8 (2026, 2 Qualified, 2 Retired); PG9 (2026, 1 Candidate, 0 N/A, not elected by 1 October); PG10 (2026, 2 Qualified, 1 Practising).",
       "framework": "tsqlt",
       "test_ref": "[test_MOD037].[test TC-037-005 grade and status are set as at 1 October of the Campaign Year inclusive]"
     },
