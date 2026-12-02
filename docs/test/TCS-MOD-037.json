@@ -7,17 +7,17 @@
     "version": 1,
     "produced_by": "tester",
     "produced_at": "2026-12-02T07:53:26Z",
-    "status": "approved",
+    "status": "rejected",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
       "docs/design/DES-001.json"
     ],
     "approval": {
-      "approved_by": "Mike (auto-approved)",
-      "approved_at": "2026-12-02T08:14:07Z",
+      "approved_by": "Claude (PO, on Mike's delegation)",
+      "approved_at": "2026-12-02T08:40:27Z",
       "gate": "test_design_review",
-      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+      "comments": "Reopened: TC-037-005 (ASM-020, Q-082): grade and status of a no-event contact-year follow the Phase 1 events load rule as at campaign_year_start, as DES-001 requires where its assumptions differ from Phase 1: grade Qualified when election_date <= d, else Candidate when enrolment_date is not null, else N/A 0; status only when elected (Retired when retirement_date <= d, else Practising), else N/A 0. Change only PG9's expected row to (PG9, 2026, grade 1 Candidate, status 0 N/A) in silver and gold, and the condition text to match. Change no other condition, test or expected result."
     }
   },
   "module_id": "MOD-037",
