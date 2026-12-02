@@ -1,0 +1,378 @@
+{
+  "meta": {
+    "artefact_type": "test_conditions",
+    "schema_version": "0.1",
+    "project_id": "RPST",
+    "artefact_id": "TCS-MOD-037",
+    "version": 1,
+    "produced_by": "tester",
+    "produced_at": "2026-12-02T07:53:26Z",
+    "status": "approved",
+    "source_artefacts": [
+      "docs/specs/SPEC-001.json",
+      "docs/design/MP-001.json",
+      "docs/design/DES-001.json"
+    ],
+    "approval": {
+      "approved_by": "Mike (auto-approved)",
+      "approved_at": "2026-12-02T08:14:07Z",
+      "gate": "test_design_review",
+      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+    }
+  },
+  "module_id": "MOD-037",
+  "designed_from": [
+    "docs/specs/SPEC-001.json",
+    "docs/design/MP-001.json",
+    "docs/design/DES-001.json"
+  ],
+  "conditions": [
+    {
+      "id": "TC-037-001",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-029-01",
+      "category": "happy_path",
+      "description": "One usp_run_daily_load on S29 puts exactly the contact-years no Join, Renewal or Readmission event carries into silv_paid_amount_no_event and fact_paid_amount_no_event, under the run's run_id, and changes no event row.",
+      "preconditions": "Common SetUp (every test): fakes of etl_run_log (identity, defaults), Subs.vwSubsPayments, brnz_subs_payment, silv_event_amount, silv_membership_events, fact_membership_events, silv_member_year_attributes, brnz_contact, silv_ref_country (0 N/A, 1 UK, 2 UAE, 3 India), silv_ref_local_group (-2, 0, 1 Gulf UAE reportable dim_country_id 2, 3 Gulf India India MEA reportable dim_country_id 1000001), silv_member_base, ref_campaign_year_config (CY2023 to CY2027, 1 Oct to 30 Sep), silv_ref_membership_grade (0 N/A, 1 Candidate, 2 Qualified), silv_ref_membership_status (0 N/A, 1 Practising, 2 Retired), and the two new tables. S29: bronze PG1 2026 400.00 FP; PG2 2026 120.00 BDWO and 30.00 FP; PG3 2026 80.00; PG4 2026 100.00 and -100.00; PG5 2026 50.00 and -50.00; PG6 2025 30.00 and 2026 200.00; PG3 NULL year 75.00. silv_event_amount as MOD-036 leaves it: RN:PG1:2026 (3601, acy 2026, 400.00), JN:PG2 (3602, acy 2024, NULL), RN:PG4:2026 (3604, 2026, 0.00), JN:PG6 (3606, 2026, 200.00); silver and gold events add Lapse 3603 PG2 2026. Every other step of usp_run_daily_load and usp_run_payment_segments is a spy (the daily count and gold daily fact spies log stub rows), so only the three MOD-037 steps do work; the event loads are MOD-036's and their results are set up directly.",
+      "expected": "fact_paid_amount_no_event and silv_paid_amount_no_event each hold exactly (contact_no, campaign_year, paid, bdwo): (PG2, 2026, 150.0000, 120.0000), (PG3, 2026, 80.0000, 0.0000), (PG5, 2026, 0.0000, 0.0000), (PG6, 2025, 30.0000, 0.0000); no row for PG1, PG4, PG6 2026 or the NULL-year 75.00. silv_membership_events, fact_membership_events and silv_event_amount equal their snapshots. The run's log rows are exactly run/usp_run_daily_load, run/usp_run_payment_segments, silver/silv_paid_amount_no_event, gold/fact_paid_amount_no_event, gold/gold_paid_amount_check and the two stubs, all 'Success'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-001 one daily run loads the four S29 no-event contact-years in silver and gold and leaves the events unchanged]"
+    },
+    {
+      "id": "TC-037-002",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-01",
+      "category": "negative",
+      "description": "The no-event set is decided only by the absence of a silv_event_amount row for the contact and amount Campaign Year: never by amount_status, a null paid amount on a non-carrying event, or a Lapse. Soft-deleted and no-year payment rows give no row.",
+      "preconditions": "Common SetUp; usp_load_silv_paid_amount_no_event run directly. Bronze 2026: PN1 50.00, PN2 70.00, PN3 20.00, PN4 15.00, PN5 99.00 soft-deleted, PN6 40.00 with NULL year. silv_event_amount: PN1 Renewal acy 2026 'No invoice' paid 50.00; PN2 Renewal acy 2026 'Counted on another event' paid NULL and Readmission acy 2026 'Invoiced' paid 70.00; PN4 Renewal acy 2025. PN3 has only a 2026 Lapse in silv_membership_events.",
+      "expected": "silv_paid_amount_no_event holds exactly (PN3, 2026, 20.0000, 0.0000) and (PN4, 2026, 15.0000, 0.0000).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-002 the no-event set is the complement of the event amount carriers whatever their amount_status]"
+    },
+    {
+      "id": "TC-037-003",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-02",
+      "category": "happy_path",
+      "description": "S29's no-event rows carry the RULE-195 segment keys in silver and gold: attributes for the year, country, local group and own country from vw_silv_contact_local_group, grade and status as at 1 October; reserved 0s where the contact has no attributes, is not in the view or has no member base row.",
+      "preconditions": "assumes Q-077 (answered by ASM-019). Common SetUp and S29. PG2: attributes 2026 (Direct Debit 1, Individual 1, No concession 1); live brnz_contact with own country UK and local group Gulf; base election 2015-01-01, no retirement date. PG5: no attributes; brnz_contact India, no local group; base election 2010-05-01, retirement 2024-03-01. PG3 and PG6: nothing. dim_country faked with ids 0 to 3 (2 = UAE, region 'MEA'). The silver and gold loads run directly.",
+      "expected": "Silver and gold (contact, cy, pm, pt, ct, country, lg, own country, grade, status): PG2 2026 (1, 1, 1, 2, 1, 1, 2, 1); PG3 2026 all 0; PG5 2026 (0, 0, 0, 3, 0, 3, 2, 2); PG6 2025 all 0. PG2's gold country_id reaches region_name 'MEA' in dim_country.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-003 S29 no-event rows carry the attributes local group country and grade and status segments in silver and gold]"
+    },
+    {
+      "id": "TC-037-004",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-02",
+      "category": "boundary",
+      "description": "A carried attributes row counts as the value; an attributes row for another Campaign Year does not apply; a soft-deleted brnz_contact is not in the view and takes 0s; and gold maps country_id to the reportable group's dim_country_id while silver keeps the view's country.",
+      "preconditions": "assumes Q-077 (answered by ASM-019). Common SetUp; loads run directly. Bronze 2026: PS1 10.00, PS2 11.00, PS3 12.00, PS4 13.00. Attributes: PS1 2025 (2, 1, 1) and 2026 carried (2, 1, 1, carried flags 1, 1, 0); PS2 2025 only. brnz_contact: PS3 live, own country UK, group Gulf India; PS4 soft-deleted. No member base rows.",
+      "expected": "Silver (contact, pm, pt, ct, country, lg, own): PS1 (2, 1, 1, 0, 0, 0); PS2 all 0; PS3 (0, 0, 0, 3, 3, 1); PS4 all 0. Gold the same except PS3 country_id 1000001.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-004 carried attributes count the other years do not a soft-deleted contact takes 0 and gold maps the group country]"
+    },
+    {
+      "id": "TC-037-005",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-05",
+      "category": "boundary",
+      "description": "Grade and membership status of a no-event row are set as at the Campaign Year's campaign_year_start (1 October 2025 for 2026), with the dates on that day inclusive.",
+      "preconditions": "assumes Q-077 (answered by ASM-019). Common SetUp; loads run directly. No events. 2026 payments of 10.00 for PG8, PG9, PG10. Base rows: PG8 election 2025-10-01, retirement 2025-10-01; PG9 enrolment 2020-01-01, election 2025-10-02, retirement 2025-10-02; PG10 election 2025-09-30, retirement 2025-10-02.",
+      "expected": "Silver and gold (contact, cy, grade, status): PG8 (2026, 2 Qualified, 2 Retired); PG9 (2026, 1 Candidate, 1 Practising); PG10 (2026, 2 Qualified, 1 Practising).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-005 grade and status are set as at 1 October of the Campaign Year inclusive]"
+    },
+    {
+      "id": "TC-037-006",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-04",
+      "category": "reconciliation",
+      "description": "After one daily run on S29, the gold paid amount by Campaign Year (events by amount_campaign_year plus the no-event fact) equals live bronze for every year, and the no-year row is in neither fact.",
+      "preconditions": "Common SetUp, S29 and spies as in TC-037-001.",
+      "expected": "(cy, on events, no event, bronze): 2025 (0.0000, 30.0000, 30.0000); 2026 (600.0000, 230.0000, 830.0000). The no-event fact sums to 260.0000 over all years and has 0 rows with a NULL campaign_year.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-006 gold paid amount by year equals bronze for 2025 and 2026 and the no-year row is in neither fact]"
+    },
+    {
+      "id": "TC-037-007",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-06",
+      "category": "happy_path",
+      "description": "From the loaded S29 state, a new carrier for PG3's 2026 and a new 2026 payment for PG5 are reflected on the next daily run with no manual step: PG3's row leaves, PG5's row is restated in place.",
+      "preconditions": "Common SetUp, S29, spies. Run 1. Then PG3 gains Renewal 3607 'RN:PG3:2026' (2025-11-10, acy 2026, paid 80.00) in silv_event_amount, silver and gold events, as the MOD-036 loads leave it, and bronze gains PG5 2026 25.00 'Fully Paid'. Run 2.",
+      "expected": "fact_paid_amount_no_event holds exactly (PG2, 2026, 150.0000, 120.0000), (PG5, 2026, 25.0000, 0.0000), (PG6, 2025, 30.0000, 0.0000). Gold paid amount for 2026 is 855.0000. Run 2 logs silv_paid_amount_no_event and fact_paid_amount_no_event each 'Success' with 0 inserted, 1 updated, 1 deleted, and gold_paid_amount_check 'Success' 0, 0, 0.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-007 a new carrier removes the row and a new payment restates it on the next daily run]"
+    },
+    {
+      "id": "TC-037-008",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-06",
+      "category": "idempotency",
+      "description": "A second daily run on unchanged data leaves the silver and gold no-event tables untouched (audit columns included) and logs no change.",
+      "preconditions": "Common SetUp, S29, spies. Run 1; whole-table snapshots of both tables; run 2.",
+      "expected": "Both tables equal their snapshots. Run 2 logs silv_paid_amount_no_event, fact_paid_amount_no_event and gold_paid_amount_check each 'Success' with 0 inserted, 0 updated, 0 deleted.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-008 a rerun on unchanged data leaves silver and gold untouched and logs 0 0 0]"
+    },
+    {
+      "id": "TC-037-009",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-06",
+      "category": "boundary",
+      "description": "A change of segment value alone (PG2's 2026 payment method) restates the existing row in place keeping created_at, and a new contact-year in bronze is inserted, both in silver and gold.",
+      "preconditions": "Common SetUp, S29, spies. Run 1; PG2's gold created_at captured. Then PG2's 2026 attributes payment_method_id becomes 2 and bronze gains PG11 2027 5.00. Run 2.",
+      "expected": "Gold (contact, cy, payment_method_id, paid): PG2 2026 (2, 150.0000); PG3 2026 (0, 80.0000); PG5 2026 (0, 0.0000); PG6 2025 (0, 30.0000); PG11 2027 (0, 5.0000). PG2's created_at is unchanged. Run 2 logs silver and gold loads each 'Success' 1 inserted, 1 updated, 0 deleted, and the check 'Success'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-009 an attribute change alone restates the row in place and a new contact-year is inserted]"
+    },
+    {
+      "id": "TC-037-010",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-07",
+      "category": "reconciliation",
+      "description": "On the AC-028-15 set, gold alone gives the full 2025 paid amount: 250.00 on the no-event fact plus 730.00 on events by amount Campaign Year, 980.00, equal to bronze, with no call of the report.",
+      "preconditions": "Common SetUp, spies. Bronze: PB1 2025 450.00 and 2024 40.00; PB2 2025 300.00 and -20.00; PB3 2025 250.00; PB4 NULL year 75.00. Events (silv_event_amount and gold, as MOD-036 leaves them): PB1 Renewal acy 2025 paid 450.00; PB2 Readmission acy 2025 paid 280.00. One usp_run_daily_load. Not tested here: that usp_report_last_full_year_totals still returns every measure with its value (730.00 and 250.00); MOD-037 does not change the report (MP-001), and its values are held by the MOD-015 and MOD-035 suites in regression.",
+      "expected": "fact_paid_amount_no_event holds exactly (PB1, 2024, 40.0000) and (PB3, 2025, 250.0000). For 2025: no-event sum 250.0000, events by amount_campaign_year 730.0000, gold 980.0000, bronze 980.0000. The check logs 'Success'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-010 on the AC-028-15 set gold gives 980 for 2025 with 250 on no event and 730 on events]"
+    },
+    {
+      "id": "TC-037-011",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-09",
+      "category": "reconciliation",
+      "description": "Every fact_paid_amount_no_event row has no null key or amount, no two rows share (contact_no, campaign_year), and every key resolves to its dimension, including a gold country mapped to a local-group combination row.",
+      "preconditions": "Common SetUp, S29 plus PS3 (2026 12.00, group Gulf India). Loads run directly. Dimensions faked with their reserved and synthetic rows: payment method -2, -1, 0, 1, 2, 5; payer type -2 to 2; concession type -2 to 1; country 0, 1, 2, 3, 1000001; local group -2, 0, 1, 3; grade and status 0 to 2; campaign years 2023 to 2027.",
+      "expected": "5 rows; 0 rows with a null key or amount; 0 repeated (contact_no, campaign_year); 0 orphans across the nine keys.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-011 no-event fact rows have no null key or amount no repeated grain and 0 dimension orphans]"
+    },
+    {
+      "id": "TC-037-012",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-029-09",
+      "category": "nulls",
+      "description": "The real silv_paid_amount_no_event and fact_paid_amount_no_event have exactly the designed columns, types and NOT NULL, and a clustered primary key on (contact_no, campaign_year).",
+      "preconditions": "Reads the real tables, renamed by FakeTable, through tSQLt.Private_RenamedObjectLog and sys.columns / sys.indexes. datetime2 columns are compared by type name only.",
+      "expected": "Each table has exactly 15 columns, all NOT NULL: contact_no nvarchar(200), campaign_year int, paid_amount_gbp decimal(19,4), paid_bad_debt_write_off_gbp decimal(19,4), payment_method_id, payer_type_id, concession_type_id, country_id, local_group_id, contact_country_id, grade_id, membership_status_id (int), load_id bigint, created_at and updated_at datetime2. Each primary key is CLUSTERED on contact_no (1), campaign_year (2).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-012 the silver and gold no-event tables have the designed columns types nullability and clustered key]"
+    },
+    {
+      "id": "TC-037-013",
+      "requirement_ids": [
+        "REQ-030"
+      ],
+      "acceptance_criterion_id": "AC-030-02",
+      "category": "happy_path",
+      "description": "S29's no-event rows carry their Bad Debt Write Off part beside the paid amount, 0.00 where none of the rows is Bad Debt Write Off, never null.",
+      "preconditions": "assumes Q-078 (answered by ASM-019). Common SetUp and S29; loads run directly.",
+      "expected": "Silver and gold (contact, cy, paid, bdwo): PG2 2026 (150.0000, 120.0000); PG3 2026 (80.0000, 0.0000); PG5 2026 (0.0000, 0.0000); PG6 2025 (30.0000, 0.0000). 0 null bdwo in either table.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-013 S29 no-event rows carry their Bad Debt Write Off part and none is null]"
+    },
+    {
+      "id": "TC-037-014",
+      "requirement_ids": [
+        "REQ-030",
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-030-02",
+      "category": "boundary",
+      "description": "Both no-event amounts are the contact-year sums rounded (not truncated) to 4 dp, each rounded on its own; a contact-year whose rows are all NULL is a row with 0.0000 and 0.0000; a negative Bad Debt Write Off part stays negative.",
+      "preconditions": "assumes Q-078 (answered by ASM-019). Common SetUp; loads run directly; no events. Bronze 2026: PR1 BDWO 12.345678 and FP 50.000000; PR2 BDWO NULL and FP NULL; PR3 BDWO 0.000050 and FP 0.000040; PR4 BDWO -20.000000 and FP 100.000000.",
+      "expected": "Silver and gold (contact, paid, bdwo): PR1 (62.3457, 12.3457); PR2 (0.0000, 0.0000); PR3 (0.0001, 0.0001); PR4 (80.0000, -20.0000).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-014 both no-event amounts are rounded per contact-year to 4 dp and all-null rows give 0]"
+    },
+    {
+      "id": "TC-037-015",
+      "requirement_ids": [
+        "REQ-030",
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-030-03",
+      "category": "reconciliation",
+      "description": "After one daily run on S29, the gold Bad Debt Write Off for 2026 (events by amount_campaign_year plus the no-event fact) is 120.00 inside a gold paid amount of 830.00, so the figure without it is 710.00.",
+      "preconditions": "Common SetUp, S29 and spies as in TC-037-001. Event Bad Debt Write Off values are 0.00 on 3601, 3604 and 3606 as MOD-036 leaves them.",
+      "expected": "Gold paid 2026 = 830.0000; gold bdwo 2026 = 120.0000; paid minus bdwo = 710.0000; PG2's paid_amount_gbp = 150.0000.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-015 gold Bad Debt Write Off for 2026 is 120 within a paid amount of 830]"
+    },
+    {
+      "id": "TC-037-016",
+      "requirement_ids": [
+        "REQ-030",
+        "REQ-031"
+      ],
+      "acceptance_criterion_id": "AC-030-04",
+      "category": "happy_path",
+      "description": "When PG1's carried 400.00 payment becomes 'Bad Debt Write Off', the next daily run creates no no-event row for PG1, leaves the no-event fact unchanged, the gold paid amount stays 830.00 and the check passes.",
+      "preconditions": "Common SetUp, S29, spies. Run 1. Then bronze row 37001 status becomes 'Bad Debt Write Off' and event 3601's bdwo becomes 400.00 in silv_event_amount, silver and gold, as the MOD-036 loads give it (that restatement is tested by TC-036-010). Snapshot of fact_paid_amount_no_event; run 2.",
+      "expected": "fact_paid_amount_no_event equals its snapshot. Gold paid 2026 = 830.0000; gold bdwo 2026 = 520.0000. Run 2 logs both no-event loads 'Success' 0, 0, 0 and the check 'Success' 0, 0, 0.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-016 a status change to Bad Debt Write Off on a carried payment leaves the no-event fact unchanged and gold still 830]"
+    },
+    {
+      "id": "TC-037-017",
+      "requirement_ids": [
+        "REQ-031"
+      ],
+      "acceptance_criterion_id": "AC-031-01",
+      "category": "happy_path",
+      "description": "On S29 the daily run ends 'Success' with no step failed, and the gold paid amount check logs its own 'Success' step with 0 rows written.",
+      "preconditions": "assumes Q-079 (answered by ASM-019). Common SetUp, S29 and spies as in TC-037-001.",
+      "expected": "0 log rows under the run_id with a status other than 'Success'. ('run', 'usp_run_daily_load', 'Success', NULL, NULL, NULL) and ('gold', 'gold_paid_amount_check', 'Success', 0, 0, 0).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-017 on S29 the daily run ends Success and the gold paid amount check logs Success with 0 0 0]"
+    },
+    {
+      "id": "TC-037-018",
+      "requirement_ids": [
+        "REQ-031"
+      ],
+      "acceptance_criterion_id": "AC-031-01",
+      "category": "boundary",
+      "description": "Called directly, the check passes when gold and bronze agree, ignoring a carrier with a null paid amount (its year is not in gold), soft-deleted bronze rows, the no-year row and a Change/Lapse, and accepting a year that nets to 0.00 on both sides; it writes no data.",
+      "preconditions": "assumes Q-079 (answered by ASM-019). Common SetUp. Bronze: PG1 2026 400.00; PG2 2026 120.00 BDWO and 30.00; PZ1 2023 99.00 soft-deleted; PG3 NULL year 75.00; PZ2 2024 10.00 and -10.00. Gold events: 3601 acy 2026 paid 400.00; 3610 acy 2027 paid NULL; Lapse 3611 acy NULL. No-event fact: (PG2, 2026, 150.00), (PZ2, 2024, 0.00). Fixed run_id.",
+      "expected": "No error. etl_run_log holds exactly ('gold', 'gold_paid_amount_check', 'Success', 0, 0, 0) for the run_id. fact_membership_events and fact_paid_amount_no_event equal their snapshots.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-018 the check passes over a null-paid carrier soft-deleted and no-year rows and a net-zero year]"
+    },
+    {
+      "id": "TC-037-019",
+      "requirement_ids": [
+        "REQ-031",
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-031-02",
+      "category": "negative",
+      "description": "Error path: when for one run gold holds PG3's 2026 no-event row as 79.99, the check fails naming 2026, the payment segment run and the daily run log 'Failed' and the error reaches the caller; the loads that ran before keep their 'Success' rows and data. The next run with no cleanup ends 'Success' with PG3 at 80.00.",
+      "preconditions": "assumes Q-079 (answered by ASM-019). Runs without the tSQLt transaction. Common SetUp, S29, spies. The stand-in: for one run the spy of usp_load_fact_membership_events_segments (the step straight before usp_load_fact_paid_amount_no_event) sets PG3's silver row to 79.99, so the gold load writes every row as the real load does except PG3's 79.99. The error number is not asserted: the design fixes the outcome, not the number. The stand-in is then removed and the run repeated.",
+      "expected": "An error reaches the caller. Run 1's log rows are exactly usp_run_daily_load 'Failed', usp_run_payment_segments 'Failed', silv_paid_amount_no_event 'Success', fact_paid_amount_no_event 'Success', gold_paid_amount_check 'Failed' with an error message containing '2026'. Gold PG3 2026 holds 79.9900 after run 1. Run 2 ends 'Success' and PG3 holds 80.0000.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-019 a gold no-event row written as 79.99 fails the check naming 2026 fails the run and the next run recovers]"
+    },
+    {
+      "id": "TC-037-020",
+      "requirement_ids": [
+        "REQ-031"
+      ],
+      "acceptance_criterion_id": "AC-031-03",
+      "category": "negative",
+      "description": "Error path: a Campaign Year present only in gold (a no-event row PG7 2024 15.00 with no live bronze row for 2024) fails the check naming 2024 and fails the run as in TC-037-019.",
+      "preconditions": "assumes Q-079 (answered by ASM-019). Runs without the tSQLt transaction. Common SetUp, S29, spies. For one run the stand-in adds (PG7, 2024, 15.00) to silver before the gold no-event load, so gold holds the real rows plus that row.",
+      "expected": "An error reaches the caller. Run log rows as in TC-037-019 (daily run, segment run and check 'Failed'; both no-event loads 'Success'). The check's error message contains '2024'. Gold holds (PG7, 2024, 15.0000).",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-020 a gold-only no-event year 2024 fails the check naming 2024 and fails the run]"
+    },
+    {
+      "id": "TC-037-021",
+      "requirement_ids": [
+        "REQ-031",
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-031-04",
+      "category": "boundary",
+      "description": "A source payment that reaches Subs.vwSubsPayments after brnz_subs_payment has loaded and before the check is in neither side: the check passes and the run succeeds. The next run lands it and gold follows.",
+      "preconditions": "assumes Q-079 (answered by ASM-019). Common SetUp, S29; Subs.vwSubsPayments holds the same 11 rows as bronze. The real usp_load_brnz_subs_payment runs; the other steps are spies. The spy of usp_load_silv_event_amount (after the bronze load, before the check) adds source row 37020 PG3 2026 60.00 'Fully Paid' once. Two daily runs.",
+      "expected": "Run 1 'Success'; PG3's no-event row 80.0000; bronze has no row 37020. Run 2 'Success'; PG3's row 140.0000; gold paid amount for 2026 890.0000.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-021 a source payment that arrives after the bronze load does not fail the check and lands on the next run]"
+    },
+    {
+      "id": "TC-037-022",
+      "requirement_ids": [
+        "REQ-031",
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-031-05",
+      "category": "boundary",
+      "description": "Sub-4dp amounts: each contact-year is rounded to 4 dp before summing, in gold and in the check's bronze total, so 0.000050 twice gives 0.0002 on both sides and the run succeeds (a yearly-rounded bronze total of 0.0001 would fail).",
+      "preconditions": "assumes Q-079 (answered by ASM-019). Common SetUp, spies; only PH1 and PH2 with one 2026 payment of 0.000050 each and no events.",
+      "expected": "fact_paid_amount_no_event: (PH1, 2026, 0.0001), (PH2, 2026, 0.0001); gold 2026 = 0.0002; usp_run_daily_load and gold_paid_amount_check 'Success'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-022 sub-4dp payments are rounded per contact-year and the check compares 0.0002 with 0.0002]"
+    },
+    {
+      "id": "TC-037-023",
+      "requirement_ids": [
+        "REQ-031"
+      ],
+      "acceptance_criterion_id": "AC-031-06",
+      "category": "negative",
+      "description": "The database fact the runbook describes: a failed check fails usp_run_daily_load before the daily count and the gold daily fact, which do not run in that run; the next successful run runs both, with no manual cleanup.",
+      "preconditions": "Runs without the tSQLt transaction. Common SetUp, S29, spies; the daily count and gold daily fact spies log 'daily_count_stub' and 'daily_fact_stub'. Run 1 with the 79.99 stand-in of TC-037-019; run 2 without it. The runbook text itself (docs/handover/04-runbook.md) is checked at the documentation review, as ASM-009 settles for document criteria.",
+      "expected": "Run 1 raises an error and has 0 stub rows. After run 2, etl_run_log holds exactly one 'daily_count_stub' and one 'daily_fact_stub' row, both 'Success' and both under run 2's run_id.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-023 a failed check holds back the daily count and the gold daily fact until the next successful run]"
+    },
+    {
+      "id": "TC-037-024",
+      "requirement_ids": [
+        "REQ-031"
+      ],
+      "acceptance_criterion_id": "AC-031-02",
+      "category": "negative",
+      "description": "Error path, check called directly: it names every differing Campaign Year, including a year present in gold only through an event's amount_campaign_year, logs its own step 'Failed', raises the error and writes no data.",
+      "preconditions": "assumes Q-079 (answered by ASM-019). Runs without the tSQLt transaction. Common SetUp. Bronze: PG1 2026 400.00; PG2 2026 120.00 and 30.00; PG6 2025 30.00. Gold events: 3601 acy 2026 paid 400.00; 3620 acy 2023 paid 5.00. No-event fact: (PG2, 2026, 140.00), (PG6, 2025, 30.00). So 2023 differs (5.00 vs 0), 2026 differs (540.00 vs 550.00) and 2025 agrees. Fixed run_id.",
+      "expected": "An error reaches the caller. Exactly one log row for the run_id: ('gold', 'gold_paid_amount_check', 'Failed'), its message containing '2023' and '2026'. fact_membership_events and fact_paid_amount_no_event equal their snapshots.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-024 the check called directly names every differing year raises and writes no data]"
+    },
+    {
+      "id": "TC-037-025",
+      "requirement_ids": [
+        "REQ-029"
+      ],
+      "acceptance_criterion_id": "AC-029-01",
+      "category": "negative",
+      "description": "Error path of usp_load_silv_paid_amount_no_event: a payment for a Campaign Year with no ref_campaign_year_config row fails the load, which logs 'Failed' with a message naming the year, re-raises and changes nothing, not even the other contact-years' updates.",
+      "preconditions": "Runs without the tSQLt transaction. Common SetUp and S29. The silver load runs once (Success) and silver is snapshotted. Then bronze gains PG3 2030 10.00 (no config row for 2030) and PG5's 50.00 becomes 75.00, a change that would show if kept. The silver load runs again with a fixed run_id.",
+      "expected": "An error reaches the caller. silv_paid_amount_no_event equals the snapshot (PG5 still 0.0000, no 2030 row). The second run_id has exactly one log row ('silver', 'silv_paid_amount_no_event', 'Failed') whose message contains '2030'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-025 a Campaign Year with no config row fails the silver load logs Failed naming the year and changes nothing]"
+    },
+    {
+      "id": "TC-037-026",
+      "requirement_ids": [
+        "REQ-029",
+        "REQ-031"
+      ],
+      "acceptance_criterion_id": "AC-029-01",
+      "category": "happy_path",
+      "description": "Run order inside usp_run_payment_segments: the silver no-event load reads silv_event_amount as the event amount load committed it earlier in the same run, and the check runs after the gold event and no-event loads.",
+      "preconditions": "Common SetUp, S29, spies. In the single run, the event amount spy adds PG3's 2026 carrier (3607, acy 2026, paid 80.00) to silv_event_amount, and the gold event segment spy adds the same event to fact_membership_events.",
+      "expected": "fact_paid_amount_no_event holds exactly (PG2, 2026, 150.0000), (PG5, 2026, 0.0000), (PG6, 2025, 30.0000), with no PG3 row. usp_run_daily_load and gold_paid_amount_check are 'Success'.",
+      "framework": "tsqlt",
+      "test_ref": "[test_MOD037].[test TC-037-026 in one run the no-event load sees the new carrier and the check runs after the gold loads]"
+    }
+  ]
+}
