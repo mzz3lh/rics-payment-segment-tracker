@@ -4,9 +4,9 @@
     "schema_version": "0.1",
     "project_id": "RPST",
     "artefact_id": "CN-MOD-037",
-    "version": 1,
+    "version": 2,
     "produced_by": "developer",
-    "produced_at": "2026-12-02T09:00:24Z",
+    "produced_at": "2026-12-02T09:17:51Z",
     "status": "for_review",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
@@ -18,7 +18,7 @@
   },
   "module_id": "MOD-037",
   "branch": "agent/developer/MOD-037-paid-amount-on-no-event-in-silver-and-go",
-  "commit": "d05e65d72723a790e4ed704699035835dfcf12a6",
+  "commit": "eb52a88070c283f90e08401a76f0305d4bc29600",
   "requirement_ids": [
     "REQ-029",
     "REQ-030",
@@ -95,8 +95,8 @@
       "up_script": "src/sql/deploy/MIG-0039_MOD-037_paid-amount-on-no-event-in-silver-and-go.up.sql",
       "down_script": "src/sql/deploy/MIG-0039_MOD-037_paid-amount-on-no-event-in-silver-and-go.down.sql",
       "rollback_test": {
-        "commit": "d05e65d72723a790e4ed704699035835dfcf12a6",
-        "run_at": "2026-12-02T09:00:15.597003+00:00",
+        "commit": "eb52a88070c283f90e08401a76f0305d4bc29600",
+        "run_at": "2026-12-02T09:17:41.772135+00:00",
         "result": "pass",
         "steps": [
           {
@@ -128,9 +128,5 @@
       }
     }
   ],
-  "deviations": [
-    "DEF-030 (DR-MOD-037-1) not fixed in this run: write_earlier_unit_tests refused test_MOD016_dev ('no open defect of this rework names it'). I asked how the MOD-016 dev test should be amended, and the answer was deferred. Assumption: it will be amended in a rework run that recognises DEF-030. The change needed: in [test_MOD016_dev].[test a run without a run id logs all 18 steps under one generated run id and its own row has no counts], change the expected etl_run_log count from 19 to 22 (the run row plus 21 loads, including silv_paid_amount_no_event, fact_paid_amount_no_event and gold_paid_amount_check). Also fake Layercake.silv_paid_amount_no_event and Layercake.fact_paid_amount_no_event (@Defaults = 1) in its SetUp so the test stays isolated. Until then, that test fails in regression by design.",
-    "Q-082 / ASM-020: the design's assumptions (a) and (b) differ from the Phase 1 code, so usp_load_silv_paid_amount_no_event follows the Phase 1 events load rule, as DES-001 requires. The grade and status are as at campaign_year_start d. Grade: Qualified when election_date <= d, else Candidate when enrolment_date IS NOT NULL, else N/A 0. Status: only when elected by d (Retired when retirement_date <= d, else Practising), else N/A 0. No member base row gives 0 and 0. (c) holds: gold copies grade_id and membership_status_id unchanged. SPEC-001 AC-029-05 (PG9 Practising) and the DES-001 column descriptions are superseded by ASM-020, which is left to the Analyst and the Architect."
-  ],
-  "notes": "Rework, loop 1 (DR-MOD-037-1).\n- TC-037-005 (amended, ASM-020): the silver no-event load followed the design's Q-082 assumptions (otherwise Candidate / Practising). It now follows the Phase 1 events rule (see deviations), so PG9 is (grade 1, status 0). Unit tests: the repeated-contact test now expects grade 0 and status 0 for a base row with no enrolment and no election. A new test covers the rule's five cases as at 1 October: enrolled but not elected; elected on d and retired after d; elected after d with no enrolment; retired on d; retirement date set but not elected.\n- DEF-028 and DEF-029: design cause. The Tester amends those conditions. No code change.\n- DEF-030: not amended here (tool refused, see deviations).\nResults: Tester's suite and test_MOD037_dev: 34 of 34 pass. Round-trip of MIG-0039 passes, and checks are clean.\n\nTest-first: the first run had 25 of 26 of the Tester's tests passing; the final run passed 26 of 26 and 8 unit test(s), in 2 run(s)."
+  "notes": "Rework for DR-MOD-037-2. DEF-030 (code cause): [test_MOD016_dev].[test a run without a run id logs all 18 steps ...] still expected 19 etl_run_log rows, from before MOD-037. usp_run_payment_segments now writes 22: the run row plus 21 loads, including silv_paid_amount_no_event, fact_paid_amount_no_event and gold_paid_amount_check (DES-001). The test was amended with write_earlier_unit_tests, as ASM-021 says. It keeps its name, asserts 22 and has an updated comment. Its SetUp also fakes Layercake.silv_paid_amount_no_event and Layercake.fact_paid_amount_no_event with @Defaults = 1 (neither has an identity), so the new steps run on empty data and the NoTransaction test never touches the real tables. The other MOD-016 dev test is unchanged: its count of 12 still holds, because the new steps run after the attributes load. No MOD-037 object changed. Results: run_tests 36 of 36 passed, MIG-0039 round-trip passed, checks clean (sqlfluff advisory only).\n\nRework after DR-MOD-037-2 (DEF-030). Test-first: the first run had 26 of 26 of the Tester's tests passing; the final run passed 26 of 26 and 8 unit test(s), in 2 run(s)."
 }
