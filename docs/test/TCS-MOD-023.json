@@ -7,7 +7,7 @@
     "version": 4,
     "produced_by": "tester",
     "produced_at": "2026-11-30T15:19:15Z",
-    "status": "approved",
+    "status": "rejected",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
@@ -15,9 +15,9 @@
     ],
     "approval": {
       "approved_by": "Claude (PO, on Mike's delegation)",
-      "approved_at": "2026-11-30T15:19:44Z",
+      "approved_at": "2026-12-02T08:40:15Z",
       "gate": "test_design_review",
-      "comments": "Reopen check for MOD-035: TC-023-001, TC-023-009 and TC-023-010 gain only the bronze/brnz_subs_payment step and its counts (24, 19, 18), with Subs.vwSubsPayments and brnz_subs_payment faked empty to isolate that step; REQ-028 added, none removed; nothing else changed."
+      "comments": "Reopened for MOD-037: MOD-037 adds three steps to usp_run_payment_segments under the same run_id (DES-001, MP-001): ('silver','silv_paid_amount_no_event'), ('gold','fact_paid_amount_no_event') and ('gold','gold_paid_amount_check'), each Success and 0,0,0 on a rerun on unchanged data. TC-016-005, TC-016-006, TC-023-001, TC-023-009, TC-023-010, TC-024-022, TC-024-024, TC-025-015, TC-025-016, TC-035-009, TC-035-010: add only those three steps to the listed or counted steps (counts +3). TC-036-002: keep its assertions; make its usp_run_daily_load work with the new loads, either by seeding or faking ref_campaign_year_config for 2024 to 2026 or by spying the three new procedures, and nothing else. Keep the requirement IDs (REQ-029 to REQ-031 may be added, none removed); fakes or set-up that isolate only the new steps are fine; change no other condition, test or expected result."
     }
   },
   "module_id": "MOD-023",
