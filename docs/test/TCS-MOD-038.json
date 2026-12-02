@@ -7,17 +7,17 @@
     "version": 1,
     "produced_by": "tester",
     "produced_at": "2026-12-02T09:43:59Z",
-    "status": "approved",
+    "status": "rejected",
     "source_artefacts": [
       "docs/specs/SPEC-001.json",
       "docs/design/MP-001.json",
       "docs/design/DES-001.json"
     ],
     "approval": {
-      "approved_by": "Mike (auto-approved)",
-      "approved_at": "2026-12-02T09:50:07Z",
+      "approved_by": "Claude (PO, on Mike's delegation)",
+      "approved_at": "2026-12-02T09:58:08Z",
       "gate": "test_design_review",
-      "comments": "auto-approved by po.py run --auto-approve; not reviewed before the next step"
+      "comments": "Reopened: TC-038-010 (ASM-022 to ASM-024): defect in the test. Delete line 438, WHERE PARSENAME(r.OriginalName, 2) = N'Layercake', so that PARSENAME(r.OriginalName, 1) IN (N'fact_membership_events', N'fact_paid_amount_no_event') becomes the WHERE clause, as test_MOD032, test_MOD036 and test_MOD037 filter. tSQLt stores OriginalName as the bracketed object name only, so the schema part is NULL. No other change."
     }
   },
   "module_id": "MOD-038",
