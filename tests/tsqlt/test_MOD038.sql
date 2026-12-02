@@ -435,8 +435,7 @@ BEGIN
     FROM tSQLt.Private_RenamedObjectLog AS r
     JOIN sys.columns AS c
       ON c.object_id = r.ObjectId
-    WHERE PARSENAME(r.OriginalName, 2) = N'Layercake'
-      AND PARSENAME(r.OriginalName, 1) IN (N'fact_membership_events', N'fact_paid_amount_no_event')
+    WHERE PARSENAME(r.OriginalName, 1) IN (N'fact_membership_events', N'fact_paid_amount_no_event')
       AND c.name IN (N'campaign_year', N'amount_campaign_year', N'paid_amount_gbp', N'paid_bad_debt_write_off_gbp')
       AND NOT (PARSENAME(r.OriginalName, 1) = N'fact_membership_events' AND c.name = N'campaign_year');
 
